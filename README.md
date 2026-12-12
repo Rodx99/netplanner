@@ -2,19 +2,26 @@
 
 API de diseño de redes basada en el temario CCNA. Calcula subredes IPv4 e IPv6, arma planes VLSM, detecta
 redes solapadas y genera configuraciones Cisco IOS (VLAN, router-on-a-stick, DHCP, OSPF y ACL) listas para
-pegar en la consola, con advertencias de diseño.
+pegar en la consola, con advertencias de diseño. Incluye un frontend en React que dibuja el plan VLSM como
+un mapa del espacio de direcciones.
+
+![Frontend: plan VLSM](docs/frontend.png)
 
 ![Documentación Swagger](docs/swagger.png)
 
 ## Tecnologías
 
-Python 3.14 · FastAPI · Pydantic 2 · Jinja2 · pytest · Ruff · mypy (modo estricto) · uv · Docker Compose
+- **API:** Python 3.14 · FastAPI · Pydantic 2 · Jinja2 · pytest · Ruff · mypy (modo estricto) · uv
+- **Frontend:** React 19 · TypeScript · Vite · Vitest · Testing Library · nginx
+- **Despliegue:** Docker Compose
 
 ## Arquitectura
 
 ```mermaid
 graph LR
-  Api[api<br/>rutas, errores, límite de cuerpo] --> Ios[ios<br/>modelos, generadores, plantillas Jinja2]
+  Nav[Navegador] --> Web[web · nginx<br/>React compilado]
+  Web -- /api --> Api[api<br/>rutas, errores, límite de cuerpo]
+  Api --> Ios[ios<br/>modelos, generadores, plantillas Jinja2]
   Api --> Dom[dominio<br/>IPv4, VLSM, IPv6, solapamientos, interfaces]
   Ios --> Dom
 ```
@@ -22,13 +29,16 @@ graph LR
 - **dominio:** cálculos puros sobre el módulo `ipaddress` de Python, sin dependencias de FastAPI.
 - **ios:** valida la coherencia de cada configuración y la genera con plantillas Jinja2.
 - **api:** expone todo por HTTP y traduce los errores a `application/problem+json`.
+- **frontend:** formulario VLSM, resumen, mapa de direcciones y tabla. nginx sirve los archivos y reenvía
+  `/api` al backend, así el navegador habla con un solo origen y no hace falta CORS.
 
 La API no guarda estado: no usa base de datos ni sesiones, cada petición se resuelve en memoria.
 
 ## Requisitos
 
 - Docker con Docker Compose.
-- Para desarrollar y correr las pruebas: [uv](https://docs.astral.sh/uv/) (instala Python 3.14 si falta).
+- Para desarrollar y correr las pruebas: [uv](https://docs.astral.sh/uv/) (instala Python 3.14 si falta) y
+  Node.js 20.19 o superior.
 
 ## Instalación
 
@@ -36,13 +46,20 @@ La API no guarda estado: no usa base de datos ni sesiones, cada petición se res
 docker compose up -d --build
 ```
 
-Abre <http://localhost:8000/docs>. Cada endpoint trae un ejemplo listo para probar con **Try it out**.
+- Frontend: <http://localhost:3000>. El formulario ya trae un ejemplo; pulsa **Calcular plan**.
+- Swagger: <http://localhost:8000/docs>. Cada endpoint trae un ejemplo listo para **Try it out**.
 
-Sin Docker:
+Sin Docker, en dos terminales:
 
 ```bash
 uv sync
 uv run uvicorn netplanner.main:app --reload
+```
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://localhost:5173, reenvía /api a localhost:8000
 ```
 
 ## Variables de entorno
@@ -92,12 +109,19 @@ La colección de [Bruno](https://www.usebruno.com/) en `docs/bruno` tiene una pe
 uv run pytest --cov      # 119 pruebas, cobertura mínima exigida: 90 %
 uv run ruff check src tests
 uv run mypy src tests
+
+cd frontend
+npm run test:coverage    # 17 pruebas, cobertura mínima exigida: 80 %
+npm run typecheck
+npm run lint
 ```
 
 - **Unitarias:** cálculos de subredes, VLSM, IPv6, solapamientos, nombres de interfaz y cada generador IOS,
   incluidas sus validaciones y advertencias.
 - **API:** códigos de respuesta, formato de errores, salida en texto, límite de tamaño del cuerpo y que
   cada ejemplo de la documentación funcione.
+- **Frontend:** el flujo completo con la API simulada: envío del formulario, mapa y tabla, resaltado con
+  mouse y teclado, errores de validación, API caída y cancelación de un cálculo anterior.
 
 ## Decisiones técnicas
 
@@ -121,12 +145,20 @@ uv run mypy src tests
   `application/problem+json`. Los campos desconocidos se rechazan para no ignorar errores de tipeo.
 - **Límites:** cuerpo de 256 KB como máximo (también sin `Content-Length`) y tope en cada lista, para que
   ninguna petición dispare un cálculo desproporcionado.
-- **Contenedor:** usuario sin privilegios, sistema de archivos de solo lectura, sin capacidades extra y
-  puerto publicado solo en `127.0.0.1`.
+- **Mapa proporcional:** cada bloque ocupa el ancho que le toca por su tamaño, con un mínimo de 4 px
+  para que un /30 dentro de un /16 siga visible. Pasar el cursor o el foco del teclado por un bloque
+  resalta su fila en la tabla, y al revés.
+- **Frontend accesible:** etiquetas en cada campo, errores anunciados con `role="alert"`, bloques del mapa
+  navegables con teclado, colores con contraste AA, modo oscuro automático y sin animaciones si el sistema
+  pide movimiento reducido.
+- **Cabeceras de seguridad en nginx:** Content-Security-Policy restrictiva (sin scripts ni estilos
+  externos o en línea), `nosniff`, `no-referrer` y bloqueo de iframes.
+- **Contenedores:** usuario sin privilegios, sistema de archivos de solo lectura, sin capacidades extra y
+  puertos publicados solo en `127.0.0.1`.
 
 ## Próximos pasos
 
-- Frontend en React para visualizar el plan VLSM.
+- Llevar al frontend el resto de las herramientas (IPv6, solapamientos y generadores IOS).
 - Validar las configuraciones generadas en Packet Tracer o con un parser de IOS en las pruebas.
 - Más generadores: rutas estáticas, seguridad de puertos y SLAAC/DHCPv6.
 - Integración continua con GitHub Actions.

@@ -10,3 +10,7 @@ htmlcov/
 dist/
 build/
 .env
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
