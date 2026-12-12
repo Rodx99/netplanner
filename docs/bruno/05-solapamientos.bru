@@ -1,0 +1,21 @@
+meta {
+  name: 05-solapamientos
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/validate/overlap
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "redes": [
+      "10.0.0.0/24",
+      "10.0.0.128/25",
+      "192.168.1.0/24"
+    ]
+  }
+}

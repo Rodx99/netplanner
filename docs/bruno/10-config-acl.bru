@@ -1,0 +1,38 @@
+meta {
+  name: 10-config-acl
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/config/acl
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "tipo": "extendida",
+    "nombre": "WEB",
+    "reglas": [
+      {
+        "accion": "permit",
+        "protocolo": "tcp",
+        "origen": "192.168.10.0/24",
+        "destino": "10.0.0.5",
+        "puerto": 80,
+        "comentario": "Ventas al servidor web"
+      },
+      {
+        "accion": "deny",
+        "protocolo": "ip",
+        "origen": "any",
+        "destino": "any"
+      }
+    ],
+    "aplicar": {
+      "interfaz": "g0/0/0",
+      "direccion": "in"
+    }
+  }
+}

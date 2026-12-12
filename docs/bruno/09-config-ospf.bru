@@ -1,0 +1,31 @@
+meta {
+  name: 09-config-ospf
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/config/ospf
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "hostname": "R1",
+    "proceso": 10,
+    "router_id": "1.1.1.1",
+    "redes": [
+      {
+        "red": "192.168.10.0/24"
+      },
+      {
+        "red": "10.0.0.0/30"
+      }
+    ],
+    "pasivas": [
+      "g0/0/1"
+    ],
+    "ancho_banda_referencia": 1000
+  }
+}

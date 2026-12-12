@@ -1,0 +1,33 @@
+meta {
+  name: 08-config-dhcp
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/config/dhcp
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "pools": [
+      {
+        "nombre": "VENTAS",
+        "red": "192.168.10.0/24",
+        "gateway": "192.168.10.1",
+        "dns": [
+          "8.8.8.8"
+        ],
+        "excluidas": [
+          {
+            "desde": "192.168.10.2",
+            "hasta": "192.168.10.10"
+          }
+        ],
+        "arrendamiento_dias": 7
+      }
+    ]
+  }
+}

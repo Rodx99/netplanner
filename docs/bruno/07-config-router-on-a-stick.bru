@@ -1,0 +1,35 @@
+meta {
+  name: 07-config-router-on-a-stick
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/config/router-on-a-stick
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "hostname": "R1",
+    "interfaz": "g0/0/1",
+    "subinterfaces": [
+      {
+        "vlan": 10,
+        "gateway": "192.168.10.1/24",
+        "descripcion": "Ventas"
+      },
+      {
+        "vlan": 20,
+        "gateway": "192.168.20.1/24",
+        "descripcion": "TI"
+      },
+      {
+        "vlan": 99,
+        "gateway": "192.168.99.1/24",
+        "nativa": true
+      }
+    ]
+  }
+}

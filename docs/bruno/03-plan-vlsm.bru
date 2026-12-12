@@ -1,0 +1,35 @@
+meta {
+  name: 03-plan-vlsm
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/vlsm
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "red": "192.168.10.0/24",
+    "requerimientos": [
+      {
+        "nombre": "TI",
+        "hosts": 100
+      },
+      {
+        "nombre": "Ventas",
+        "hosts": 50
+      },
+      {
+        "nombre": "Gerencia",
+        "hosts": 20
+      },
+      {
+        "nombre": "Enlace-R1-R2",
+        "hosts": 2
+      }
+    ]
+  }
+}

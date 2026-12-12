@@ -1,0 +1,32 @@
+meta {
+  name: 11-config-acl-en-texto
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/config/acl?formato=texto
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "tipo": "estandar",
+    "nombre": "10",
+    "reglas": [
+      {
+        "accion": "deny",
+        "origen": "192.168.10.5"
+      },
+      {
+        "accion": "permit",
+        "origen": "any"
+      }
+    ],
+    "aplicar": {
+      "interfaz": "g0/0/1",
+      "direccion": "out"
+    }
+  }
+}

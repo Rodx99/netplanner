@@ -1,0 +1,19 @@
+meta {
+  name: 04-subred-ipv6
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/ipv6/subnet
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "prefijo": "2001:db8:acad::/48",
+    "nuevo_prefijo": 64,
+    "cantidad": 4
+  }
+}
