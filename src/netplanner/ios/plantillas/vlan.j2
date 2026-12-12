@@ -1,0 +1,30 @@
+{% extends "_base.j2" %}
+{% block cuerpo %}
+{% for v in vlans %}
+vlan {{ v.id }}
+ name {{ v.nombre }}
+exit
+{% endfor %}
+{% for p in acceso %}
+interface {{ p.interfaz }}
+ switchport mode access
+ switchport access vlan {{ p.vlan }}
+{% if p.portfast %}
+ spanning-tree portfast
+{% endif %}
+ no shutdown
+exit
+{% endfor %}
+{% for t in troncales %}
+interface {{ t.interfaz }}
+ switchport mode trunk
+{% if t.nativa != 1 %}
+ switchport trunk native vlan {{ t.nativa }}
+{% endif %}
+{% if t.permitidas %}
+ switchport trunk allowed vlan {{ t.permitidas }}
+{% endif %}
+ no shutdown
+exit
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "_base.j2" %}
+{% block cuerpo %}
+{% for p in pools %}
+{% for e in p.excluidas %}
+ip dhcp excluded-address {{ e }}
+{% endfor %}
+ip dhcp pool {{ p.nombre }}
+ network {{ p.red }} {{ p.mascara }}
+ default-router {{ p.gateway }}
+{% if p.dns %}
+ dns-server {{ p.dns | join(" ") }}
+{% endif %}
+{% if p.dominio %}
+ domain-name {{ p.dominio }}
+{% endif %}
+{% if p.arrendamiento_dias is not none %}
+ lease {{ p.arrendamiento_dias }}
+{% endif %}
+exit
+{% endfor %}
+{% endblock %}

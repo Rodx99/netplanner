@@ -1,0 +1,18 @@
+{% extends "_base.j2" %}
+{% block cuerpo %}
+router ospf {{ proceso }}
+ router-id {{ router_id }}
+{% if ancho_banda_referencia %}
+ auto-cost reference-bandwidth {{ ancho_banda_referencia }}
+{% endif %}
+{% for r in redes %}
+ network {{ r.red }} {{ r.wildcard }} area {{ r.area }}
+{% endfor %}
+{% for i in pasivas %}
+ passive-interface {{ i }}
+{% endfor %}
+{% if ruta_por_defecto %}
+ default-information originate
+{% endif %}
+exit
+{% endblock %}

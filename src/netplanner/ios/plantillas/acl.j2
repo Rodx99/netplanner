@@ -1,0 +1,16 @@
+{% extends "_base.j2" %}
+{% block cuerpo %}
+ip access-list {{ tipo }} {{ nombre }}
+{% for r in reglas %}
+{% if r.comentario %}
+ remark {{ r.comentario }}
+{% endif %}
+ {{ r.texto }}
+{% endfor %}
+exit
+{% if aplicar %}
+interface {{ aplicar.interfaz }}
+ ip access-group {{ nombre }} {{ aplicar.direccion }}
+exit
+{% endif %}
+{% endblock %}

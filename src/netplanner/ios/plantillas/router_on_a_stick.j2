@@ -1,0 +1,15 @@
+{% extends "_base.j2" %}
+{% block cuerpo %}
+{% for s in subinterfaces %}
+interface {{ interfaz }}.{{ s.vlan }}
+{% if s.descripcion %}
+ description {{ s.descripcion }}
+{% endif %}
+ encapsulation dot1Q {{ s.vlan }}{{ " native" if s.nativa }}
+ ip address {{ s.ip }} {{ s.mascara }}
+exit
+{% endfor %}
+interface {{ interfaz }}
+ no shutdown
+exit
+{% endblock %}

@@ -1,0 +1,7 @@
+! Generado por NetPlanner
+configure terminal
+{% if hostname %}
+hostname {{ hostname }}
+{% endif %}
+{% block cuerpo %}{% endblock %}
+end
