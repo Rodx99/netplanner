@@ -1,76 +1,92 @@
 # NetPlanner
 
-API de diseño de redes basada en el temario CCNA. Calcula subredes IPv4 e IPv6, arma planes VLSM, detecta
-redes solapadas y genera configuraciones Cisco IOS (VLAN, router-on-a-stick, DHCP, OSPF y ACL) listas para
-pegar en la consola, con advertencias de diseño. Incluye un frontend en React que dibuja el plan VLSM como
-un mapa del espacio de direcciones.
+Resuelve ejercicios de VLSM en el navegador. Escribes la red y cuántos hosts necesita cada subred, y la página
+dibuja el plan, explica la cuenta paso a paso y arma la configuración Cisco para pegar en Packet Tracer. No hay
+nada que instalar y lo que escribes no sale de tu navegador.
 
-![Frontend: plan VLSM](docs/frontend.png)
+**In English:** NetPlanner solves VLSM exercises in the browser: it draws the subnet plan, explains the math step
+by step and writes the Cisco router and switch configuration to paste into Packet Tracer. No install, no account,
+no server. The page is available in English and Spanish.
 
-![Documentación Swagger](docs/swagger.png)
+![Plan VLSM: formulario, mapa de direcciones y tabla](docs/frontend.png)
+
+## Qué hace
+
+- **Plan VLSM:** reparte la red de la subred más grande a la más chica y la dibuja como un mapa, con su tabla.
+- **Cuenta paso a paso:** muestra de dónde sale cada prefijo, cada máscara y cada dirección de inicio.
+- **Configuración para Packet Tracer:** un bloque para el router (subinterfaces 802.1Q y DHCP) y otro para el
+  switch (VLAN y puerto troncal). Se eligen los números de VLAN, las interfaces y el DNS.
+- **Consejos:** avisa, por ejemplo, si una subred queda llena y el router le quita lugar a un equipo.
+- **Link para compartir:** el ejercicio viaja dentro del link, sin cuentas ni servidor.
+
+![Cuenta paso a paso y configuración para Packet Tracer](docs/configuracion.png)
+
+El repositorio incluye además una **API REST en Python** para usar los mismos cálculos desde otros programas. Suma
+IPv6, detección de redes solapadas, OSPF y ACL.
 
 ## Tecnologías
 
+- **Página:** React 19 · TypeScript · Vite · Vitest · Testing Library · Playwright
 - **API:** Python 3.14 · FastAPI · Pydantic 2 · Jinja2 · pytest · Ruff · mypy (modo estricto) · uv
-- **Frontend:** React 19 · TypeScript · Vite · Vitest · Testing Library · nginx
-- **Despliegue:** Docker Compose
+- **Despliegue:** GitHub Actions y GitHub Pages para la página · Docker Compose para usar todo en local
 
 ## Arquitectura
 
 ```mermaid
 graph LR
-  Nav[Navegador] --> Web[web · nginx<br/>React compilado]
-  Web -- /api --> Api[api<br/>rutas, errores, límite de cuerpo]
+  Persona[Navegador] --> Web[página · React]
+  Web --> Ts[dominio e ios<br/>en TypeScript]
+  Programa[Otros programas] -- HTTP --> Api[api<br/>rutas, errores, límite de cuerpo]
   Api --> Ios[ios<br/>modelos, generadores, plantillas Jinja2]
   Api --> Dom[dominio<br/>IPv4, VLSM, IPv6, solapamientos, interfaces]
   Ios --> Dom
+  Ts <-. tests/paridad .-> Ios
 ```
 
-- **dominio:** cálculos puros sobre el módulo `ipaddress` de Python, sin dependencias de FastAPI.
-- **ios:** valida la coherencia de cada configuración y la genera con plantillas Jinja2.
-- **api:** expone todo por HTTP y traduce los errores a `application/problem+json`.
-- **frontend:** formulario VLSM, resumen, mapa de direcciones y tabla. nginx sirve los archivos y reenvía
-  `/api` al backend, así el navegador habla con un solo origen y no hace falta CORS.
+- **frontend/src/dominio** y **frontend/src/ios:** el cálculo y la configuración de la página, en módulos puros que
+  no conocen React ni el navegador.
+- **frontend/src/i18n:** los textos en español e inglés. Un texto sin traducir no compila.
+- **src/netplanner/dominio:** cálculos puros sobre el módulo `ipaddress` de Python, sin dependencias de FastAPI.
+- **src/netplanner/ios:** valida la coherencia de cada configuración y la genera con plantillas Jinja2.
+- **src/netplanner/api:** expone todo por HTTP y traduce los errores a `application/problem+json`.
 
-La API no guarda estado: no usa base de datos ni sesiones, cada petición se resuelve en memoria.
+La página no llama a la API. Ninguna de las dos guarda datos.
 
 ## Requisitos
 
-- Docker con Docker Compose.
-- Para desarrollar y correr las pruebas: [uv](https://docs.astral.sh/uv/) (instala Python 3.14 si falta) y
-  Node.js 20.19 o superior.
+- Para la página: Node.js 22.18 o superior.
+- Para la API: [uv](https://docs.astral.sh/uv/), que instala Python 3.14 si falta.
+- O Docker con Docker Compose para levantar las dos.
 
 ## Instalación
 
+La página:
+
 ```bash
-docker compose up -d --build
+cd frontend
+npm ci
+npm run dev        # http://localhost:5173
 ```
 
-- Frontend: <http://localhost:3000>. El formulario ya trae un ejemplo; pulsa **Calcular plan**.
-- Swagger: <http://localhost:8000/docs>. Cada endpoint trae un ejemplo listo para **Try it out**.
-
-Sin Docker, en dos terminales:
+La API:
 
 ```bash
 uv sync
 uv run uvicorn netplanner.main:app --reload
 ```
 
+Las dos con Docker:
+
 ```bash
-cd frontend
-npm ci
-npm run dev        # http://localhost:5173, reenvía /api a localhost:8000
+docker compose up -d --build
 ```
 
-## Variables de entorno
+- Página: <http://localhost:3000>. Abre con un ejemplo ya resuelto.
+- Swagger: <http://localhost:8000/docs>. Cada endpoint trae un ejemplo listo para **Try it out**.
 
-Copia `.env.example` a `.env` si necesitas cambiarlas.
+![Documentación Swagger](docs/swagger.png)
 
-| Variable | Por defecto | Uso |
-|---|---|---|
-| `CORS_ORIGINS` | vacío | Orígenes permitidos, separados por coma. Solo hace falta con un frontend aparte. |
-
-## Endpoints
+## API
 
 | Método | Endpoint | Descripción |
 |---|---|---|
@@ -103,27 +119,52 @@ end
 
 La colección de [Bruno](https://www.usebruno.com/) en `docs/bruno` tiene una petición por endpoint.
 
+Hay una sola variable de entorno, `CORS_ORIGINS`: los orígenes permitidos, separados por coma. Viene vacía y solo
+hace falta si otra web llama a la API. Para cambiarla, copia `.env.example` a `.env`.
+
 ## Pruebas
 
 ```bash
-uv run pytest --cov      # 119 pruebas, cobertura mínima exigida: 90 %
+uv run pytest --cov      # 120 pruebas, cobertura mínima exigida: 90 %
 uv run ruff check src tests
 uv run mypy src tests
 
 cd frontend
-npm run test:coverage    # 17 pruebas, cobertura mínima exigida: 80 %
+npm run test:coverage    # 278 pruebas, cobertura mínima exigida: 80 %
 npm run typecheck
 npm run lint
+npx playwright install chromium
+npm run test:e2e         # 12 pruebas en un navegador real, en tamaño celular y computadora
 ```
 
+- **Paridad:** `tests/paridad` inventa 500 ejercicios, los resuelve con el código de la página y con la API, y
+  exige que den el mismo plan, el mismo motivo y las mismas cifras cuando el plan no se puede armar, y el mismo
+  texto de configuración. Las opciones que una rechaza también tiene que rechazarlas la otra. Necesita Node.js.
 - **Unitarias:** cálculos de subredes, VLSM, IPv6, solapamientos, nombres de interfaz y cada generador IOS,
   incluidas sus validaciones y advertencias.
 - **API:** códigos de respuesta, formato de errores, salida en texto, límite de tamaño del cuerpo y que
   cada ejemplo de la documentación funcione.
-- **Frontend:** el flujo completo con la API simulada: envío del formulario, mapa y tabla, resaltado con
-  mouse y teclado, errores de validación, API caída y cancelación de un cálculo anterior.
+- **Página:** resolver, configurar, copiar, compartir, links dañados, cambio de idioma y uso con teclado.
+- **En el navegador:** lo mismo sobre la página compilada, además de usarla sin conexión y comprobar que no manda
+  datos afuera.
 
 ## Decisiones técnicas
+
+De la página:
+
+- **Todo en el navegador:** así no hay servidor que mantener ni que despertar, y sigue funcionando si se corta la
+  conexión. El precio es tener el cálculo escrito dos veces; la prueba de paridad impide que se separen. Por
+  ejemplo, Python redondea 3,125 a 3,12 y JavaScript a 3,13; la página respeta el de Python.
+- **Nada sale del navegador:** la página no manda lo que escribes a ningún lado, y su Content-Security-Policy
+  bloquea las conexiones que se usan para enviar datos (`fetch`, XHR, WebSocket y beacons) y los recursos de otros
+  sitios. El ejercicio va en el link después de `#`, la parte que nunca se manda al servidor.
+- **Nombres de verdad:** «Sala de profesores» o «Administración» se aceptan tal cual. Para IOS se pasan a una sola
+  palabra sin acentos y sin repetir, porque el switch y el DHCP no admiten otra cosa.
+- **Listo para pegar:** el bloque empieza con `enable`, porque en un equipo recién abierto `configure terminal`
+  falla.
+- **Enlaces:** las subredes de hasta 2 hosts se toman como enlace entre routers y no llevan VLAN.
+
+Del cálculo y la API:
 
 - **VLSM de mayor a menor:** al asignar primero las subredes grandes, cada bloque empieza alineado a su
   tamaño y no quedan huecos. Con empate se respeta el orden de entrada. El plan informa el espacio libre
@@ -145,24 +186,29 @@ npm run lint
   `application/problem+json`. Los campos desconocidos se rechazan para no ignorar errores de tipeo.
 - **Límites:** cuerpo de 256 KB como máximo (también sin `Content-Length`) y tope en cada lista, para que
   ninguna petición dispare un cálculo desproporcionado.
+
+De la interfaz y el despliegue:
+
 - **Mapa proporcional:** cada bloque ocupa el ancho que le toca por su tamaño, con un mínimo de 4 px
   para que un /30 dentro de un /16 siga visible. Pasar el cursor o el foco del teclado por un bloque
-  resalta su fila en la tabla, y al revés.
-- **Frontend accesible:** etiquetas en cada campo, errores anunciados con `role="alert"`, bloques del mapa
-  navegables con teclado, colores con contraste AA, modo oscuro automático y sin animaciones si el sistema
-  pide movimiento reducido.
-- **Cabeceras de seguridad en nginx:** Content-Security-Policy restrictiva (sin scripts ni estilos
-  externos o en línea), `nosniff`, `no-referrer` y bloqueo de iframes.
+  resalta su fila en la tabla; pasar el cursor por una fila resalta su bloque. En el celular, el detalle se lee
+  debajo al tocar un bloque.
+- **Accesible:** etiquetas en cada campo, errores anunciados con `role="alert"`, todo navegable con teclado,
+  colores con contraste AA, modo oscuro automático y sin animaciones si el sistema pide movimiento reducido.
+- **Cabeceras de seguridad en nginx:** la misma Content-Security-Policy más bloqueo de iframes, `nosniff` y
+  `no-referrer`. Estas tres solo valen con Docker: GitHub Pages no deja configurar cabeceras.
 - **Contenedores:** usuario sin privilegios, sistema de archivos de solo lectura, sin capacidades extra y
   puertos publicados solo en `127.0.0.1`.
 
 ## Próximos pasos
 
-- Llevar al frontend el resto de las herramientas (IPv6, solapamientos y generadores IOS).
 - Validar las configuraciones generadas en Packet Tracer o con un parser de IOS en las pruebas.
+- Un modo para practicar, con las respuestas ocultas.
+- Llevar a la página IPv6, OSPF y ACL, que hoy solo están en la API.
 - Más generadores: rutas estáticas, seguridad de puertos y SLAAC/DHCPv6.
-- Integración continua con GitHub Actions.
 
 ## Licencia
 
 [MIT](LICENSE)
+
+Proyecto independiente, sin relación con Cisco. Cisco y Packet Tracer son marcas de Cisco Systems, Inc.

@@ -16,9 +16,6 @@ services:
     image: netplanner-web:local
     ports:
       - "127.0.0.1:3000:8080"
-    depends_on:
-      api:
-        condition: service_healthy
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
