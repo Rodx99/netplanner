@@ -1,0 +1,204 @@
+/* ---------- Formulario y botones ---------- */
+
+.formulario {
+  display: grid;
+  gap: 18px;
+  position: sticky;
+  top: 16px;
+}
+
+@media (max-width: 860px) {
+  .formulario {
+    position: static;
+  }
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.campo > label,
+legend,
+.encabezado-filas {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control);
+  font: inherit;
+  color: inherit;
+  caret-color: var(--acento-texto);
+  background: var(--superficie);
+  border: 1px solid var(--borde-campo);
+  border-radius: 7px;
+  padding: 7px 10px;
+}
+
+input.ip {
+  font-family: var(--mono);
+}
+
+::placeholder {
+  font-family: system-ui, sans-serif;
+  color: var(--texto-suave);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--acento-texto);
+  outline-offset: 2px;
+}
+
+input:user-invalid,
+input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.subredes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.subredes ul,
+.vlans ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.fila,
+.encabezado-filas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px var(--control);
+  gap: 8px;
+  align-items: center;
+}
+
+.encabezado-filas {
+  font-weight: 500;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 7px;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.boton-principal {
+  border: 0;
+  background: var(--acento);
+  color: #fff;
+  font-weight: 600;
+  min-height: var(--control);
+  padding: 10px 16px;
+}
+
+.boton-principal:hover:not(:disabled) {
+  background: var(--acento-hover);
+}
+
+.boton-secundario {
+  justify-self: start;
+  border: 1px dashed var(--borde-campo);
+  background: transparent;
+  color: var(--acento-texto);
+  font-weight: 600;
+  font-size: 0.875rem;
+  min-height: var(--control);
+  padding: 7px 12px;
+}
+
+.boton-borde {
+  border: 1px solid var(--borde-campo);
+  background: var(--superficie);
+  color: var(--acento-texto);
+  font-weight: 600;
+  font-size: 0.875rem;
+  min-height: var(--control);
+  min-width: 6.5rem;
+  padding: 7px 14px;
+}
+
+.boton-secundario:hover:not(:disabled),
+.boton-borde:hover {
+  background: var(--acento-suave);
+  border-color: var(--acento-texto);
+}
+
+.boton-icono {
+  width: var(--control);
+  height: var(--control);
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--texto-suave);
+}
+
+.boton-icono:hover:not(:disabled) {
+  background: var(--error-fondo);
+  color: var(--error);
+}
+
+.boton-icono svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Dos o más opciones de las que se elige una: idioma y equipo. */
+.segmentos {
+  display: inline-flex;
+  border: 1px solid var(--borde-campo);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.segmentos button {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: calc(var(--control) - 6px);
+  min-width: 2.75rem;
+  padding: 4px 12px;
+}
+
+.segmentos button:hover {
+  color: var(--texto);
+}
+
+.segmentos button[aria-pressed='true'],
+.segmentos button[aria-selected='true'] {
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+}

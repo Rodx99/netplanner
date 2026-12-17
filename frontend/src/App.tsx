@@ -1,64 +1,107 @@
-import { useRef, useState } from 'react'
-import { calcularVlsm, ErrorDeApi, type PlanVlsm, type VlsmRequest } from './api/vlsm'
+import { useEffect, useId, useReducer, useRef, useState } from 'react'
+import { Compartir } from './components/Compartir'
 import { FormularioVlsm } from './components/FormularioVlsm'
 import { MapaDirecciones } from './components/MapaDirecciones'
 import { MensajeError } from './components/MensajeError'
+import { PasoAPaso } from './components/PasoAPaso'
+import { Pie } from './components/Pie'
 import { Resumen } from './components/Resumen'
+import { SelectorIdioma } from './components/SelectorIdioma'
 import { TablaSubredes } from './components/TablaSubredes'
+import { TarjetaConfiguracion } from './components/TarjetaConfiguracion'
+import { useIdioma } from './i18n/contexto'
+import type { Ejercicio } from './lib/enlace'
+import { estaDesactualizada, hashCompleto, hashDeLaSesion, reducir, sesionInicial } from './lib/sesion'
+
+/** El mismo corte que usa la hoja de estilos para poner los resultados debajo del formulario. */
+const UNA_COLUMNA = '(max-width: 860px)'
 
 export default function App() {
-  const [plan, setPlan] = useState<PlanVlsm | null>(null)
-  const [error, setError] = useState<ErrorDeApi | null>(null)
-  const [cargando, setCargando] = useState(false)
+  const { t } = useIdioma()
+  const idFormulario = useId()
+  const resultados = useRef<HTMLDivElement>(null)
+  const [sesion, despachar] = useReducer(reducir, null, () => sesionInicial(window.location.hash, t.ejemplo))
   const [resaltada, setResaltada] = useState<number | null>(null)
-  const pendiente = useRef<AbortController | null>(null)
+  const { valor: plan, fallo } = sesion.resultado
+  const vieja = estaDesactualizada(sesion)
+  const hash = hashDeLaSesion(sesion)
+  const hashParaCompartir = hashCompleto(sesion)
 
-  const calcular = async (peticion: VlsmRequest) => {
-    // Si el usuario vuelve a calcular antes de recibir respuesta, la anterior ya no importa.
-    pendiente.current?.abort()
-    const control = new AbortController()
-    pendiente.current = control
-    setCargando(true)
-    setError(null)
+  // Pegar otro link en la misma pestaña no recarga la página: solo avisa con este evento.
+  useEffect(() => {
+    const abrir = () => despachar({ tipo: 'abrir', hash: window.location.hash, ejemplo: t.ejemplo })
+    window.addEventListener('hashchange', abrir)
+    return () => window.removeEventListener('hashchange', abrir)
+  }, [t])
+
+  useEffect(() => despachar({ tipo: 'traducir', ejemplo: t.ejemplo }), [t])
+
+  // La dirección de la página sigue al ejercicio: recargar o copiarla de la barra también lo conserva.
+  useEffect(() => {
+    if (hash === null) return
     try {
-      setPlan(await calcularVlsm(peticion, control.signal))
-      setResaltada(null)
-    } catch (e) {
-      if (control.signal.aborted) return
-      setPlan(null)
-      setError(e instanceof ErrorDeApi ? e : new ErrorDeApi('Ocurrió un error inesperado.'))
-    } finally {
-      if (pendiente.current === control) setCargando(false)
+      window.history.replaceState(null, '', hash || window.location.pathname + window.location.search)
+    } catch {
+      // Safari tira un error si la dirección cambia muchas veces seguidas, por ejemplo con una tecla apretada.
+      // La dirección se pone al día con el próximo cambio; la página no tiene por qué caerse.
     }
+  }, [hash])
+
+  const calcular = (ejercicio: Ejercicio) => {
+    despachar({ tipo: 'calcular', ejercicio })
+    setResaltada(null)
+    if (window.matchMedia(UNA_COLUMNA).matches) resultados.current?.scrollIntoView()
   }
 
   return (
     <>
       <header className="cabecera">
         <h1>
-          NetPlanner <span>· Plan VLSM</span>
+          NetPlanner <span>· {t.cabecera.subtitulo}</span>
         </h1>
-        <p>Reparte una red IPv4 entre tus subredes, de la más grande a la más chica, sin desperdiciar bloques.</p>
+        <SelectorIdioma />
+        <p>{t.cabecera.descripcion}</p>
       </header>
       <main className="disposicion">
-        <FormularioVlsm cargando={cargando} onCalcular={calcular} />
-        <div className="resultados" aria-live="polite">
-          {error && <MensajeError error={error} />}
+        <FormularioVlsm
+          key={sesion.numero}
+          id={idFormulario}
+          inicial={sesion.calculado}
+          esEjemplo={sesion.calculado === sesion.ejemplo}
+          onCambiar={(ejercicio) => despachar({ tipo: 'escribir', ejercicio })}
+          onCalcular={calcular}
+        />
+        <div className="resultados" ref={resultados}>
+          {sesion.linkDanado && <MensajeError texto={t.resultados.linkDanado} />}
+          <div className={vieja ? 'aviso' : 'solo-lectores'}>
+            <p role="status">
+              {vieja ? t.resultados.viejo : plan && t.resultados.listo(plan.subredes.length, plan.porcentaje_uso)}
+            </p>
+            {vieja && (
+              <button type="submit" form={idFormulario} className="boton-borde">
+                {t.resultados.actualizar}
+              </button>
+            )}
+          </div>
+          {fallo && <MensajeError texto={t.fallo(fallo)} />}
           {plan && (
             <>
               <Resumen plan={plan} />
               <MapaDirecciones plan={plan} resaltada={resaltada} onResaltar={setResaltada} />
               <TablaSubredes subredes={plan.subredes} resaltada={resaltada} onResaltar={setResaltada} />
+              <PasoAPaso subredes={plan.subredes} onResaltar={setResaltada} />
+              <TarjetaConfiguracion
+                key={sesion.numero}
+                subredes={plan.subredes}
+                opciones={sesion.opciones}
+                onCambiar={(opciones) => despachar({ tipo: 'configurar', opciones })}
+              />
+              {hashParaCompartir !== null && <Compartir hash={hashParaCompartir} />}
             </>
-          )}
-          {!plan && !error && (
-            <div className="tarjeta vacio">
-              <p>Completa la red y las subredes que necesitas, y pulsa <strong>Calcular plan</strong>.</p>
-              <p className="ayuda">El formulario ya trae un ejemplo para probar.</p>
-            </div>
           )}
         </div>
       </main>
+      <Pie />
     </>
   )
 }

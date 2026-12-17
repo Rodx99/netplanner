@@ -1,0 +1,206 @@
+/* ---------- Paso a paso ---------- */
+
+.cuentas {
+  margin-top: 14px;
+}
+
+.cuentas details {
+  border-top: 1px solid var(--borde);
+}
+
+.cuentas details:last-child {
+  margin-bottom: -8px;
+}
+
+summary {
+  display: grid;
+  grid-template-columns: 16px 10px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 8px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary .flecha,
+summary .muestra {
+  align-self: center;
+  margin: 0;
+}
+
+summary .ip {
+  font-size: 0.875rem;
+}
+
+.nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.flecha {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--texto-suave);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 150ms ease-out;
+}
+
+summary:hover .flecha {
+  stroke: var(--acento-texto);
+}
+
+details[open] > summary .flecha {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flecha {
+    transition: none;
+  }
+}
+
+.cuenta {
+  display: grid;
+  gap: 6px;
+  margin: 2px 0 16px 24px;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cuenta div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.cuenta dt {
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.cuenta dd {
+  margin: 0;
+}
+
+/* ---------- Configuración y compartir ---------- */
+
+.configuracion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.vlans,
+.salida {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.vlans .fila,
+.vlans .encabezado-filas {
+  grid-template-columns: minmax(0, 1fr) 76px 8.5rem;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.vlans {
+  max-width: 32rem;
+}
+
+.vlans .nombre {
+  display: flex;
+  align-items: baseline;
+}
+
+.vlans .muestra {
+  flex: none;
+}
+
+.vlans .ip {
+  font-size: 0.875rem;
+}
+
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.codigo {
+  overflow: auto;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  background: var(--fondo);
+  padding: 12px 14px;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+pre {
+  font-family: var(--mono);
+}
+
+/* En el celular no: una caja que se desplaza por dentro atrapa el dedo. */
+@media (min-width: 861px) {
+  .salida div.codigo {
+    max-height: 34rem;
+  }
+}
+
+.salida h3 {
+  margin-top: 16px;
+}
+
+.consejos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  max-width: 75ch;
+  font-size: 0.9375rem;
+}
+
+.consejos + .ayuda {
+  margin-top: 8px;
+}
+
+.consejos .codigo {
+  margin-top: 6px;
+}
+
+.compartir {
+  display: grid;
+  gap: 12px;
+}
+
+.compartir .barra {
+  justify-content: start;
+}
+
+.pie {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-size: 0.8125rem;
+}

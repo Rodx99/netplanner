@@ -1,180 +1,292 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from './App'
-import type { PlanVlsm } from './api/vlsm'
+import { ProveedorIdioma } from './i18n/ProveedorIdioma'
+import { simularIdiomas, simularPantalla } from './test/setup'
 
-const plan: PlanVlsm = {
-  red: '192.168.10.0/24',
-  subredes: [
-    { nombre: 'TI', hosts_solicitados: 100, hosts_utiles: 126, red: '192.168.10.0', prefijo: 25,
-      mascara: '255.255.255.128', primer_host: '192.168.10.1', ultimo_host: '192.168.10.126',
-      broadcast: '192.168.10.127' },
-    { nombre: 'Ventas', hosts_solicitados: 50, hosts_utiles: 62, red: '192.168.10.128', prefijo: 26,
-      mascara: '255.255.255.192', primer_host: '192.168.10.129', ultimo_host: '192.168.10.190',
-      broadcast: '192.168.10.191' },
-  ],
-  direcciones_usadas: 192,
-  direcciones_libres: 64,
-  porcentaje_uso: 75,
-  espacio_libre: ['192.168.10.192/26'],
+function abrir(hash = '') {
+  window.history.replaceState(null, '', `/${hash}`)
+  const usuario = userEvent.setup()
+  render(<ProveedorIdioma><App /></ProveedorIdioma>)
+  return usuario
 }
 
-function respuesta(cuerpo: unknown, status = 200): Response {
-  return new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } })
+const calcular = () => screen.getByRole('button', { name: 'Calcular plan' })
+const tabla = () => screen.getByRole('table', { name: 'Subredes asignadas' })
+
+async function reemplazar(usuario: ReturnType<typeof userEvent.setup>, etiqueta: string, texto: string) {
+  await usuario.clear(screen.getByLabelText(etiqueta))
+  await usuario.type(screen.getByLabelText(etiqueta), texto)
 }
 
-afterEach(() => vi.unstubAllGlobals())
+describe('resolver un ejercicio', () => {
+  it('al abrir la página ya se ve el ejemplo resuelto', () => {
+    abrir()
 
-describe('App', () => {
-  it('envía el formulario y muestra el plan en el mapa y la tabla', async () => {
-    const fetch = vi.fn().mockResolvedValue(respuesta(plan))
-    vi.stubGlobal('fetch', fetch)
-    const usuario = userEvent.setup()
-    render(<App />)
-
-    await usuario.clear(screen.getByLabelText('Red'))
-    await usuario.type(screen.getByLabelText('Red'), '192.168.10.0/24')
-    await usuario.click(screen.getByRole('button', { name: 'Calcular plan' }))
-
-    const tabla = await screen.findByRole('table')
-    expect(within(tabla).getByText('TI')).toBeInTheDocument()
-    expect(within(tabla).getByText('192.168.10.0/25')).toBeInTheDocument()
-    expect(screen.getByText('192 de 256')).toBeInTheDocument()
+    expect(within(tabla()).getByText('192.168.10.0/25')).toBeInTheDocument()
+    expect(screen.getByText('228 de 256')).toBeInTheDocument()
     expect(screen.getByRole('listitem', { name: /Ventas: 192\.168\.10\.128\/26/ })).toBeInTheDocument()
-    expect(screen.getByRole('listitem', { name: /Libre: 192\.168\.10\.192\/26/ })).toBeInTheDocument()
-
-    const cuerpo = JSON.parse(fetch.mock.calls[0][1].body as string)
-    expect(cuerpo.red).toBe('192.168.10.0/24')
-    expect(cuerpo.requerimientos[0]).toEqual({ nombre: 'TI', hosts: 100 })
+    expect(screen.getByRole('listitem', { name: /Libre: 192\.168\.10\.240\/28/ })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('resalta la fila de la tabla al pasar por el bloque del mapa', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(plan)))
-    const usuario = userEvent.setup()
-    render(<App />)
-    await usuario.click(screen.getByRole('button', { name: 'Calcular plan' }))
+  it('calcula lo que escribe la persona, aunque el nombre lleve espacios y acentos', async () => {
+    const usuario = abrir()
 
-    const bloque = await screen.findByRole('listitem', { name: /^Ventas/ })
-    const fila = screen.getByRole('row', { name: /Ventas/ })
-    await usuario.hover(bloque)
-    expect(fila).toHaveAttribute('data-resaltada', 'true')
-    await usuario.unhover(bloque)
-    expect(fila).toHaveAttribute('data-resaltada', 'false')
+    await reemplazar(usuario, 'Nombre de la subred 1', 'Sala de computación')
+    await reemplazar(usuario, 'Hosts de la subred 1', '30')
+    await usuario.click(calcular())
+
+    const fila = within(tabla()).getByRole('row', { name: /Sala de computación/ })
+    expect(within(fila).getByText('192.168.10.64/27')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Plan calculado: 4 subredes')
   })
 
-  it('muestra el error de la API con el detalle de cada campo', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta({
-      title: 'Datos inválidos',
-      detail: 'Revisa los campos indicados.',
-      errores: [{ campo: 'requerimientos.1.hosts', mensaje: 'Input should be greater than or equal to 1' }],
-    }, 400)))
-    const usuario = userEvent.setup()
-    render(<App />)
+  it.each(['10.5.0.0 255.255.0.0', ' 10.5.0.0 / 16 ', '10.5.0.0/16'])('entiende la red escrita como "%s"', async (red) => {
+    const usuario = abrir()
 
-    await usuario.click(screen.getByRole('button', { name: 'Calcular plan' }))
+    await reemplazar(usuario, 'Red', red)
+    await usuario.keyboard('{Enter}')
 
-    const alerta = await screen.findByRole('alert')
-    expect(alerta).toHaveTextContent('Revisa los campos indicados.')
-    expect(alerta).toHaveTextContent('Subred 2 · Hosts')
+    expect(within(tabla()).getByText('10.5.0.0/25')).toBeInTheDocument()
   })
 
-  it('avisa si la API no responde', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    const usuario = userEvent.setup()
-    render(<App />)
+  it('en los hosts solo entran números', async () => {
+    const usuario = abrir()
 
-    await usuario.click(screen.getByRole('button', { name: 'Calcular plan' }))
+    await reemplazar(usuario, 'Hosts de la subred 1', '1.0e-0x')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con la API')
+    expect(screen.getByLabelText('Hosts de la subred 1')).toHaveValue('100')
   })
 
-  it('agrega y quita subredes del formulario', async () => {
-    const usuario = userEvent.setup()
-    render(<App />)
-    const filas = () => screen.getAllByLabelText(/^Nombre de la subred/)
-    const iniciales = filas().length
+  it('dice por qué no se puede y qué red alcanzaría', async () => {
+    const usuario = abrir()
+
+    await reemplazar(usuario, 'Hosts de la subred 1', '300')
+    await usuario.click(calcular())
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No alcanza: el plan ocupa 612 direcciones y 192.168.10.0/24 tiene 256.')
+    expect(screen.getByRole('alert')).toHaveTextContent('/22')
+    expect(screen.queryByRole('table', { name: 'Subredes asignadas' })).not.toBeInTheDocument()
+  })
+
+  it('avisa que falta el prefijo', async () => {
+    const usuario = abrir()
+
+    await reemplazar(usuario, 'Red', '192.168.10.0')
+    await usuario.click(calcular())
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'A «192.168.10.0» le falta el prefijo o la máscara. Escríbela como 192.168.1.0/24.',
+    )
+  })
+
+  it('avisa si el plan quedó viejo y se puede actualizar desde el aviso', async () => {
+    const usuario = abrir()
+    expect(screen.queryByText(/este plan es del anterior/)).not.toBeInTheDocument()
+
+    await reemplazar(usuario, 'Hosts de la subred 2', '20')
+    expect(screen.getByText(/este plan es del anterior/)).toBeInTheDocument()
+
+    await usuario.click(screen.getByRole('button', { name: 'Actualizar plan' }))
+    expect(screen.queryByText(/este plan es del anterior/)).not.toBeInTheDocument()
+    expect(within(tabla()).getByText('192.168.10.128/27')).toBeInTheDocument()
+  })
+
+  it('en el celular lleva la vista al resultado, que queda debajo del formulario', async () => {
+    simularPantalla({ celular: true })
+    const usuario = abrir()
+
+    await usuario.click(calcular())
+
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
+  })
+})
+
+describe('el formulario', () => {
+  it('dice que es un ejemplo solo mientras lo es', async () => {
+    const usuario = abrir()
+    expect(screen.getByText(/Viene con un ejemplo/)).toBeInTheDocument()
+
+    await usuario.click(calcular())
+    expect(screen.queryByText(/Viene con un ejemplo/)).not.toBeInTheDocument()
+  })
+
+  it('no lo dice si el ejercicio llegó en un link', () => {
+    abrir('#red=10.0.0.0/24&s=50:Aula')
+
+    expect(screen.queryByText(/Viene con un ejemplo/)).not.toBeInTheDocument()
+  })
+
+  const filas = () => screen.getAllByLabelText(/^Nombre de la subred/)
+
+  it('agrega una subred y deja el cursor listo para escribirla', async () => {
+    const usuario = abrir()
 
     await usuario.click(screen.getByRole('button', { name: 'Agregar subred' }))
-    expect(filas()).toHaveLength(iniciales + 1)
+
+    expect(filas()).toHaveLength(5)
+    expect(filas()[4]).toHaveFocus()
+  })
+
+  it('quita la subred elegida, pero nunca la última', async () => {
+    const usuario = abrir()
 
     await usuario.click(screen.getByRole('button', { name: 'Quitar TI' }))
-    expect(filas()).toHaveLength(iniciales)
     expect(screen.queryByDisplayValue('TI')).not.toBeInTheDocument()
-  })
 
-  it('no deja quitar la última subred', async () => {
-    const usuario = userEvent.setup()
-    render(<App />)
-
-    while (screen.getAllByRole('button', { name: /^Quitar/ }).length > 1) {
-      await usuario.click(screen.getAllByRole('button', { name: /^Quitar/ }).at(-1)!)
-    }
-
+    while (filas().length > 1) await usuario.click(screen.getAllByRole('button', { name: /^Quitar/ }).at(-1)!)
     expect(screen.getByRole('button', { name: /^Quitar/ })).toBeDisabled()
   })
+})
 
-  it('envía lo que el usuario escribe en cada subred', async () => {
-    const fetch = vi.fn().mockResolvedValue(respuesta(plan))
-    vi.stubGlobal('fetch', fetch)
-    const usuario = userEvent.setup()
-    render(<App />)
+describe('el mapa y la tabla', () => {
+  it('señalar un bloque resalta su fila y muestra su detalle', async () => {
+    const usuario = abrir()
+    const bloque = screen.getByRole('listitem', { name: /^Ventas/ })
+    const fila = within(tabla()).getByRole('row', { name: /Ventas/ })
 
-    await usuario.clear(screen.getByLabelText('Nombre de la subred 1'))
-    await usuario.type(screen.getByLabelText('Nombre de la subred 1'), 'Servidores')
-    await usuario.clear(screen.getByLabelText('Hosts de la subred 1'))
-    await usuario.type(screen.getByLabelText('Hosts de la subred 1'), '30')
-    await usuario.click(screen.getByRole('button', { name: 'Calcular plan' }))
+    await usuario.hover(bloque)
+    expect(fila).toHaveAttribute('data-resaltada', 'true')
+    expect(screen.getByText('Ventas: 192.168.10.128/26, 62 hosts útiles')).toBeInTheDocument()
 
-    const cuerpo = JSON.parse(fetch.mock.calls[0][1].body as string)
-    expect(cuerpo.requerimientos[0]).toEqual({ nombre: 'Servidores', hosts: 30 })
+    await usuario.unhover(bloque)
+    expect(fila).toHaveAttribute('data-resaltada', 'false')
+
+    await usuario.hover(screen.getByRole('listitem', { name: /Libre: 192\.168\.10\.240/ }))
+    expect(screen.getByText('Libre: 192.168.10.240/28')).toBeInTheDocument()
   })
 
-  it('resalta con el teclado y desde la tabla hacia el mapa', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(plan)))
-    const usuario = userEvent.setup()
-    render(<App />)
-    await usuario.click(screen.getByRole('button', { name: 'Calcular plan' }))
+  it('funciona con el teclado y también desde la tabla', async () => {
+    const usuario = abrir()
+    const bloque = screen.getByRole('listitem', { name: /^TI/ })
+    const fila = within(tabla()).getByRole('row', { name: /TI/ })
 
-    const bloqueTi = await screen.findByRole('listitem', { name: /^TI/ })
-    const filaTi = screen.getByRole('row', { name: /TI/ })
-    act(() => bloqueTi.focus())
-    expect(filaTi).toHaveAttribute('data-resaltada', 'true')
-    act(() => bloqueTi.blur())
-    expect(filaTi).toHaveAttribute('data-resaltada', 'false')
+    act(() => bloque.focus())
+    expect(fila).toHaveAttribute('data-resaltada', 'true')
+    act(() => bloque.blur())
+    expect(fila).toHaveAttribute('data-resaltada', 'false')
 
-    const bloqueVentas = screen.getByRole('listitem', { name: /^Ventas/ })
-    await usuario.hover(screen.getByRole('row', { name: /Ventas/ }))
-    expect(bloqueVentas).toHaveAttribute('data-resaltado', 'true')
-    await usuario.unhover(screen.getByRole('row', { name: /Ventas/ }))
-    expect(bloqueVentas).toHaveAttribute('data-resaltado', 'false')
+    await usuario.hover(fila)
+    expect(bloque).toHaveAttribute('data-resaltado', 'true')
+    await usuario.unhover(fila)
+    expect(bloque).toHaveAttribute('data-resaltado', 'false')
+  })
+})
+
+describe('la cuenta paso a paso', () => {
+  it('abre la primera subred y deja las demás a un toque', async () => {
+    const usuario = abrir()
+    expect(screen.getByText('100 hosts + red + broadcast = 102')).toBeVisible()
+    expect(screen.getByText('50 hosts + red + broadcast = 52')).not.toBeVisible()
+
+    await usuario.click(screen.getByText('192.168.10.128/26', { selector: 'summary *' }))
+
+    expect(screen.getByText('50 hosts + red + broadcast = 52')).toBeVisible()
+    expect(screen.getByText('52 entran en un bloque de 64, que es 2⁶')).toBeVisible()
+  })
+})
+
+describe('el link', () => {
+  it('abre el ejercicio compartido con sus opciones', () => {
+    abrir('#red=10.0.0.0/24&s=50:Aula%201&v=15:Aula%201&router=g0/0')
+
+    expect(screen.getByLabelText('Red')).toHaveValue('10.0.0.0/24')
+    expect(within(tabla()).getByText('Aula 1')).toBeInTheDocument()
+    expect(screen.getByLabelText('VLAN de Aula 1')).toHaveValue('15')
+    expect(screen.getByLabelText('Configuración del router')).toHaveTextContent('interface GigabitEthernet0/0.15')
   })
 
-  it('al recalcular descarta la respuesta anterior sin mostrar error', async () => {
-    const fetch = vi.fn()
-      .mockImplementationOnce((_url: string, init: RequestInit) => new Promise((_resolver, rechazar) => {
-        init.signal?.addEventListener('abort', () => rechazar(new DOMException('cancelada', 'AbortError')))
-      }))
-      .mockResolvedValueOnce(respuesta(plan))
-    vi.stubGlobal('fetch', fetch)
-    render(<App />)
-    const boton = screen.getByRole('button', { name: 'Calcular plan' })
+  it('si está dañado lo dice y muestra el ejemplo', () => {
+    abrir('#red=10.0.0.0/24&s=5')
 
-    boton.closest('form')!.requestSubmit()
-    boton.closest('form')!.requestSubmit()
-
-    expect(await screen.findByRole('table')).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Calcular plan' })).toBeEnabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('incompleto o dañado')
+    expect(within(tabla()).getByText('TI')).toBeInTheDocument()
   })
 
-  it('muestra un error genérico ante una falla inesperada', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('no es json', { status: 200 })))
-    const usuario = userEvent.setup()
-    render(<App />)
+  it('pegar otro link en la misma pestaña carga ese ejercicio', async () => {
+    abrir('#red=10.0.0.0/24&s=50:Aula')
 
-    await usuario.click(screen.getByRole('button', { name: 'Calcular plan' }))
+    act(() => {
+      window.history.replaceState(null, '', '#red=172.16.0.0/16&s=9:Lab')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un error inesperado.')
+    expect(screen.getByLabelText('Red')).toHaveValue('172.16.0.0/16')
+    expect(within(tabla()).getByText('Lab')).toBeInTheDocument()
+  })
+
+  it('la dirección de la página sigue al ejercicio, y con el ejemplo queda limpia', async () => {
+    const usuario = abrir()
+    expect(window.location.hash).toBe('')
+
+    await reemplazar(usuario, 'Red', '10.0.0.0/24')
+    await usuario.click(calcular())
+
+    expect(window.location.hash).toBe('#red=10.0.0.0/24&s=100:TI&s=50:Ventas&s=20:Gerencia&s=2:Enlace-R1-R2')
+  })
+})
+
+describe('los idiomas', () => {
+  it('usa el del navegador y se puede cambiar sin perder lo escrito', async () => {
+    simularIdiomas('en-US')
+    const usuario = abrir()
+    expect(screen.getByRole('button', { name: 'Calculate plan' })).toBeInTheDocument()
+    expect(document.documentElement).toHaveAttribute('lang', 'en')
+
+    await reemplazar(usuario, 'Network', '10.0.0.0/24')
+    await usuario.click(screen.getByRole('button', { name: 'ES Español' }))
+
+    expect(calcular()).toBeInTheDocument()
+    expect(screen.getByLabelText('Red')).toHaveValue('10.0.0.0/24')
+    expect(document.documentElement).toHaveAttribute('lang', 'es')
+    expect(document.title).toContain('paso a paso')
+    expect(localStorage.getItem('netplanner.idioma')).toBe('es')
+  })
+
+  it('traduce el ejemplo mientras nadie lo toque, y nunca lo que escribió la persona', async () => {
+    simularIdiomas('en-US')
+    const usuario = abrir()
+    expect(screen.getByLabelText('Name of subnet 2')).toHaveValue('Sales')
+
+    await usuario.click(screen.getByRole('button', { name: 'ES Español' }))
+    expect(screen.getByLabelText('Nombre de la subred 2')).toHaveValue('Ventas')
+    expect(within(tabla()).getByText('Ventas')).toBeInTheDocument()
+
+    await reemplazar(usuario, 'Nombre de la subred 2', 'Compras')
+    await usuario.click(screen.getByRole('button', { name: 'EN English' }))
+    expect(screen.getByLabelText('Name of subnet 2')).toHaveValue('Compras')
+  })
+
+  it('traduce también los errores que ya estaban en pantalla', async () => {
+    const usuario = abrir('#red=10.0.0.0/30&s=50:Aula')
+    expect(screen.getByRole('alert')).toHaveTextContent('No alcanza')
+
+    await usuario.click(screen.getByRole('button', { name: 'EN English' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Not enough room')
+  })
+})
+
+describe('el uso fuera de lo común', () => {
+  it('sigue en pie si el navegador se niega a cambiar la dirección, como hace Safari tras muchos cambios', async () => {
+    const usuario = abrir()
+    vi.spyOn(window.history, 'replaceState').mockImplementation(() => {
+      throw new DOMException('Demasiados cambios', 'SecurityError')
+    })
+
+    await usuario.type(screen.getByLabelText('DNS (opcional)'), '8.8.8.8')
+
+    expect(screen.getByLabelText('Configuración del router')).toHaveTextContent('dns-server 8.8.8.8')
+  })
+
+  it('no usa la red: ningún cálculo sale del navegador', async () => {
+    const pedir = vi.spyOn(globalThis, 'fetch')
+    const usuario = abrir()
+
+    await usuario.click(calcular())
+
+    expect(pedir).not.toHaveBeenCalled()
   })
 })

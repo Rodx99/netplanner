@@ -1,101 +1,123 @@
-import { useId, useState, type FormEvent } from 'react'
-import type { VlsmRequest } from '../api/vlsm'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { useIdioma } from '../i18n/contexto'
+import { LARGO_NOMBRE, LARGO_RED, SUBREDES_MAXIMAS, quitarInvisibles, type Ejercicio } from '../lib/enlace'
 
 interface Fila {
   id: number
   nombre: string
   hosts: string
+  /** Las que agrega la persona reciben el cursor al aparecer. */
+  nueva?: boolean
 }
 
-const EJEMPLO: Omit<Fila, 'id'>[] = [
-  { nombre: 'TI', hosts: '100' },
-  { nombre: 'Ventas', hosts: '50' },
-  { nombre: 'Gerencia', hosts: '20' },
-  { nombre: 'Enlace-R1-R2', hosts: '2' },
-]
-const PATRON_NOMBRE = '[A-Za-z0-9][A-Za-z0-9_.\\-]{0,31}'
+interface Borrador {
+  red: string
+  filas: Fila[]
+}
 
 let siguienteId = 0
-const nuevaFila = (datos: Omit<Fila, 'id'> = { nombre: '', hosts: '' }): Fila => ({ id: siguienteId++, ...datos })
+const crearFila = (datos: Omit<Fila, 'id'>): Fila => ({ id: siguienteId++, ...datos })
+
+/** Acepta '192.168.10.0 255.255.255.0' y '192.168.10.0 / 24', que es como se copia de un enunciado. */
+const normalizarRed = (texto: string) => texto.trim().split(/[\s/]+/).join('/')
+
+const aEjercicio = ({ red, filas }: Borrador): Ejercicio => ({
+  red: normalizarRed(red),
+  subredes: filas.map(({ nombre, hosts }) => ({ nombre: nombre.trim(), hosts })),
+})
 
 interface Props {
-  cargando: boolean
-  onCalcular: (peticion: VlsmRequest) => void
+  id: string
+  inicial: Ejercicio
+  esEjemplo: boolean
+  onCambiar: (ejercicio: Ejercicio) => void
+  onCalcular: (ejercicio: Ejercicio) => void
 }
 
-export function FormularioVlsm({ cargando, onCalcular }: Props) {
+export function FormularioVlsm({ id, inicial, esEjemplo, onCambiar, onCalcular }: Props) {
+  const { t } = useIdioma()
   const idRed = useId()
-  const [red, setRed] = useState('192.168.10.0/24')
-  const [filas, setFilas] = useState<Fila[]>(() => EJEMPLO.map((f) => nuevaFila(f)))
+  const botonAgregar = useRef<HTMLButtonElement>(null)
+  const [borrador, setBorrador] = useState<Borrador>(() => ({
+    red: inicial.red,
+    filas: inicial.subredes.map(crearFila),
+  }))
+  const { red, filas } = borrador
 
-  const cambiar = (id: number, campo: 'nombre' | 'hosts', valor: string) =>
-    setFilas((actuales) => actuales.map((f) => (f.id === id ? { ...f, [campo]: valor } : f)))
-  const quitar = (id: number) => setFilas((actuales) => actuales.filter((f) => f.id !== id))
-  const agregar = () => setFilas((actuales) => [...actuales, nuevaFila()])
+  const actualizar = (cambios: Partial<Borrador>) => {
+    const nuevo = { ...borrador, ...cambios }
+    setBorrador(nuevo)
+    onCambiar(aEjercicio(nuevo))
+  }
+  const cambiarFila = (idFila: number, cambios: Partial<Fila>) =>
+    actualizar({ filas: filas.map((f) => (f.id === idFila ? { ...f, ...cambios } : f)) })
+  const quitar = (idFila: number) => {
+    actualizar({ filas: filas.filter((f) => f.id !== idFila) })
+    // El botón que tenía el foco desaparece; sin esto, el teclado vuelve al principio de la página.
+    botonAgregar.current?.focus()
+  }
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
-    onCalcular({
-      red: red.trim(),
-      requerimientos: filas.map((f) => ({ nombre: f.nombre.trim(), hosts: Number(f.hosts) })),
-    })
+    onCalcular(aEjercicio(borrador))
   }
 
   return (
-    <form className="tarjeta formulario" onSubmit={enviar} aria-labelledby="titulo-formulario">
-      <h2 id="titulo-formulario">Red y subredes</h2>
+    <form id={id} className="tarjeta formulario" onSubmit={enviar} aria-labelledby="titulo-formulario">
+      <div>
+        <h2 id="titulo-formulario">{t.formulario.titulo}</h2>
+        {esEjemplo && <p className="ayuda">{t.formulario.ayuda}</p>}
+      </div>
 
-      <label className="campo" htmlFor={idRed}>
-        <span>Red</span>
+      <div className="campo">
+        <label htmlFor={idRed}>{t.formulario.red}</label>
         <input
           id={idRed}
           className="ip"
           value={red}
-          onChange={(e) => setRed(e.target.value)}
+          onChange={(e) => actualizar({ red: e.target.value })}
           placeholder="192.168.10.0/24"
           required
-          maxLength={50}
+          maxLength={LARGO_RED}
           spellCheck={false}
           autoComplete="off"
+          autoCapitalize="off"
         />
-      </label>
+      </div>
 
       <fieldset className="subredes">
-        <legend>Subredes que necesitas</legend>
+        <legend>{t.formulario.subredes}</legend>
         <div className="encabezado-filas" aria-hidden="true">
-          <span>Nombre</span>
-          <span>Hosts</span>
+          <span>{t.formulario.nombre}</span>
+          <span>{t.formulario.hosts}</span>
         </div>
         <ul>
           {filas.map((fila, i) => (
             <li key={fila.id} className="fila">
               <input
-                aria-label={`Nombre de la subred ${i + 1}`}
+                aria-label={t.formulario.nombreDe(i + 1)}
                 value={fila.nombre}
-                onChange={(e) => cambiar(fila.id, 'nombre', e.target.value)}
-                placeholder="Ventas"
+                onChange={(e) => cambiarFila(fila.id, { nombre: quitarInvisibles(e.target.value) })}
                 required
-                pattern={PATRON_NOMBRE}
-                title="Letras, números, guion, punto o guion bajo; sin espacios (máximo 32)."
+                maxLength={LARGO_NOMBRE}
+                autoComplete="off"
+                autoFocus={fila.nueva}
               />
               <input
-                aria-label={`Hosts de la subred ${i + 1}`}
-                type="number"
+                aria-label={t.formulario.hostsDe(i + 1)}
                 inputMode="numeric"
-                min={1}
-                step={1}
                 value={fila.hosts}
-                onChange={(e) => cambiar(fila.id, 'hosts', e.target.value)}
-                placeholder="50"
+                onChange={(e) => cambiarFila(fila.id, { hosts: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                 required
+                autoComplete="off"
               />
               <button
                 type="button"
                 className="boton-icono"
                 onClick={() => quitar(fila.id)}
                 disabled={filas.length === 1}
-                aria-label={`Quitar ${fila.nombre || `subred ${i + 1}`}`}
-                title="Quitar"
+                aria-label={t.formulario.quitarA(fila.nombre, i + 1)}
+                title={t.formulario.quitar}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M6 6l12 12M18 6L6 18" />
@@ -104,13 +126,19 @@ export function FormularioVlsm({ cargando, onCalcular }: Props) {
             </li>
           ))}
         </ul>
-        <button type="button" className="boton-secundario" onClick={agregar} disabled={filas.length >= 256}>
-          Agregar subred
+        <button
+          ref={botonAgregar}
+          type="button"
+          className="boton-secundario"
+          onClick={() => actualizar({ filas: [...filas, crearFila({ nombre: '', hosts: '', nueva: true })] })}
+          disabled={filas.length >= SUBREDES_MAXIMAS}
+        >
+          {t.formulario.agregar}
         </button>
       </fieldset>
 
-      <button type="submit" className="boton-principal" disabled={cargando} aria-busy={cargando}>
-        {cargando ? 'Calculando…' : 'Calcular plan'}
+      <button type="submit" className="boton-principal">
+        {t.formulario.calcular}
       </button>
     </form>
   )

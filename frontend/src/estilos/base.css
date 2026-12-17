@@ -1,0 +1,200 @@
+:root {
+  --fondo: #f6f7f9;
+  --superficie: #ffffff;
+  --borde: #dde1e7;
+  /* Los campos necesitan 3:1 para distinguirse; el borde de las tarjetas solo separa. */
+  --borde-campo: #8a94a3;
+  --texto: #18202b;
+  --texto-suave: #525c6b;
+  --acento: #1d4ed8;
+  --acento-texto: #1d4ed8;
+  --acento-hover: #1e40af;
+  --acento-suave: #e8eefc;
+  --error: #b91c1c;
+  --error-fondo: #fdecec;
+  --libre: #e7eaee;
+  --libre-raya: #d3d8df;
+  --radio: 10px;
+  --control: 40px;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fondo);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0f141b;
+    --superficie: #171e27;
+    --borde: #2a3440;
+    --borde-campo: #66748a;
+    --texto: #e6eaf0;
+    --texto-suave: #9aa5b4;
+    /* Dos tonos: uno que aguanta texto blanco encima y otro que se lee sobre fondo oscuro. */
+    --acento: #3563e9;
+    --acento-hover: #2f5be0;
+    --acento-texto: #8fb0ff;
+    --acento-suave: #1c2a45;
+    --error: #f87171;
+    --error-fondo: #2a1618;
+    --libre: #232c37;
+    --libre-raya: #2e3946;
+  }
+}
+
+/* Con el dedo hace falta un blanco más grande. */
+@media (pointer: coarse) {
+  :root {
+    --control: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: var(--acento);
+  color: #fff;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+p,
+pre {
+  margin: 0;
+}
+
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+h3 {
+  font-size: 0.875rem;
+  margin-bottom: 8px;
+}
+
+a {
+  color: var(--acento-texto);
+  text-underline-offset: 2px;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ip,
+.num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Estructura ---------- */
+
+.cabecera {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 32px 24px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.cabecera h1 {
+  font-size: 1.6rem;
+  letter-spacing: -0.01em;
+}
+
+.cabecera h1 span {
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+.cabecera p {
+  grid-column: 1 / -1;
+  color: var(--texto-suave);
+}
+
+.disposicion {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 16px 24px 48px;
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .disposicion {
+    grid-template-columns: 1fr;
+  }
+}
+
+.resultados {
+  display: grid;
+  /* Sin esto la columna crece al ancho de la tabla y desborda la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 20px;
+}
+
+.tarjeta h2 {
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+
+.ayuda {
+  max-width: 75ch;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.tarjeta h2 + .ayuda {
+  margin: -8px 0 14px;
+}
+
+/* En estas tarjetas la separación ya la pone la grilla. */
+:is(.formulario, .configuracion, .compartir) h2 + .ayuda {
+  margin-bottom: 0;
+}
