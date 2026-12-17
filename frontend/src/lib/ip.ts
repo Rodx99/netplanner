@@ -1,4 +1,4 @@
-import type { PlanVlsm, SubredAsignada } from '../api/vlsm'
+import type { PlanVlsm, SubredAsignada } from '../dominio/vlsm.ts'
 
 export function ipAEntero(ip: string): number {
   return ip.split('.').reduce((total, octeto) => total * 256 + Number(octeto), 0)
@@ -36,8 +36,4 @@ export function segmentosDelMapa(plan: PlanVlsm): Segmento[] {
     return { tipo: 'libre', inicio: ipAEntero(ip), tamano: tamanoBloque(Number(prefijo)), cidr }
   })
   return [...subredes, ...libres].sort((a, b) => a.inicio - b.inicio)
-}
-
-export function formatearNumero(n: number): string {
-  return n.toLocaleString('es-BO')
 }

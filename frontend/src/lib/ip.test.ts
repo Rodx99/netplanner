@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PlanVlsm } from '../api/vlsm'
+import type { PlanVlsm } from '../dominio/vlsm'
 import { enteroAIp, ipAEntero, segmentosDelMapa, tamanoBloque, ultimaDireccion } from './ip'
 
 const plan: PlanVlsm = {
