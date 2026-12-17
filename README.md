@@ -86,7 +86,9 @@ docker compose up -d --build
 
 ![Documentación Swagger](docs/swagger.png)
 
-## API
+## Documentación de la API
+
+Con la API corriendo, Swagger está en <http://localhost:8000/docs> (FastAPI lo genera del código).
 
 | Método | Endpoint | Descripción |
 |---|---|---|
@@ -206,6 +208,10 @@ De la interfaz y el despliegue:
 - Un modo para practicar, con las respuestas ocultas.
 - Llevar a la página IPv6, OSPF y ACL, que hoy solo están en la API.
 - Más generadores: rutas estáticas, seguridad de puertos y SLAAC/DHCPv6.
+
+## Autor
+
+Rodrigo Robles López · [Portafolio](https://rodx99.github.io/Rodx/) · [GitHub](https://github.com/Rodx99)
 
 ## Licencia
 
