@@ -5,6 +5,10 @@ redes solapadas y genera configuraciones Cisco IOS (VLAN, router-on-a-stick, DHC
 pegar en la consola, con advertencias de diseño. Incluye un frontend en React que dibuja el plan VLSM como
 un mapa del espacio de direcciones.
 
+**In English:** network design API based on the CCNA syllabus. It calculates IPv4 and IPv6 subnets, builds VLSM
+plans, detects overlapping networks and generates Cisco IOS configurations (VLAN, router-on-a-stick, DHCP, OSPF and
+ACL) ready to paste into the console. Documented with Swagger, with a React front end that draws the VLSM plan.
+
 ![Frontend: plan VLSM](docs/frontend.png)
 
 ![Documentación Swagger](docs/swagger.png)
@@ -70,7 +74,10 @@ Copia `.env.example` a `.env` si necesitas cambiarlas.
 |---|---|---|
 | `CORS_ORIGINS` | vacío | Orígenes permitidos, separados por coma. Solo hace falta con un frontend aparte. |
 
-## Endpoints
+## Documentación de la API
+
+Con la API corriendo, Swagger está en <http://localhost:8000/docs> (FastAPI lo genera del código). Cada endpoint
+trae un ejemplo listo para **Try it out**.
 
 | Método | Endpoint | Descripción |
 |---|---|---|
@@ -162,6 +169,10 @@ npm run lint
 - Validar las configuraciones generadas en Packet Tracer o con un parser de IOS en las pruebas.
 - Más generadores: rutas estáticas, seguridad de puertos y SLAAC/DHCPv6.
 - Integración continua con GitHub Actions.
+
+## Autor
+
+Rodrigo Robles López · [Portafolio](https://rodx99.github.io/Rodx/) · [GitHub](https://github.com/Rodx99)
 
 ## Licencia
 
