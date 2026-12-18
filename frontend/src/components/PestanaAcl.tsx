@@ -184,19 +184,25 @@ interface PropsExtremo {
 function ElegirExtremo({ etiqueta, etiquetaEscrita, subredes, valor, onCambiar }: PropsExtremo) {
   const { t } = useIdioma()
   const textos = t.configuracion.acl
-  const elegido = valor.tipo === 'subred' ? `subred-${valor.indice}` : valor.tipo
+  const elegido = valor.tipo === 'subred' ? `subred:${valor.nombre}` : valor.tipo
+  const quitada = valor.tipo === 'subred' && !subredes.some((s) => s.nombre === valor.nombre)
 
   const alElegir = (opcion: string) => {
     if (opcion === 'cualquiera') onCambiar({ tipo: 'cualquiera' })
     else if (opcion === 'escrita') onCambiar({ tipo: 'escrita', texto: '' })
-    else onCambiar({ tipo: 'subred', indice: Number(opcion.slice('subred-'.length)) })
+    else onCambiar({ tipo: 'subred', nombre: opcion.slice('subred:'.length) })
   }
 
   return (
     <>
       <select className="extremo" aria-label={etiqueta} value={elegido} onChange={(e) => alElegir(e.target.value)}>
-        {subredes.map((s, i) => (
-          <option key={s.nombre} value={`subred-${i}`}>
+        {quitada && (
+          <option value={elegido} disabled>
+            {textos.subredQuitada(valor.nombre)}
+          </option>
+        )}
+        {subredes.map((s) => (
+          <option key={s.nombre} value={`subred:${s.nombre}`}>
             {textos.subred(s.nombre, `${s.red}/${s.prefijo}`)}
           </option>
         ))}

@@ -30,8 +30,11 @@ export interface ConfigAcl {
   aplicar: { interfaz: string; direccion: 'in' | 'out' } | null
 }
 
-/** Origen o destino de una regla en la pestaña: una subred del plan, any o una dirección escrita. */
-export type Extremo = { tipo: 'cualquiera' } | { tipo: 'subred'; indice: number } | { tipo: 'escrita'; texto: string }
+/**
+ * Origen o destino de una regla en la pestaña: una subred del plan, any o una dirección escrita.
+ * La subred va por nombre: al recalcular, VLSM puede cambiarles el orden y la red.
+ */
+export type Extremo = { tipo: 'cualquiera' } | { tipo: 'subred'; nombre: string } | { tipo: 'escrita'; texto: string }
 
 /** Una regla tal como se edita en la pestaña ACL; el puerto, como se escribió. */
 export interface ReglaEditable {
@@ -64,7 +67,7 @@ export function nuevaRegla(subredes: readonly SubredAsignada[]): ReglaEditable {
   return {
     accion: 'permit',
     protocolo: 'ip',
-    origen: subredes.length > 0 ? { tipo: 'subred', indice: 0 } : { tipo: 'cualquiera' },
+    origen: subredes.length > 0 ? { tipo: 'subred', nombre: subredes[0].nombre } : { tipo: 'cualquiera' },
     destino: { tipo: 'cualquiera' },
     puerto: '',
   }
@@ -76,7 +79,7 @@ export function configurarAcl(subredes: readonly SubredAsignada[], opciones: Opc
   const extremo = (e: Extremo): string => {
     if (e.tipo === 'cualquiera') return 'any'
     if (e.tipo === 'escrita') return e.texto
-    const subred = subredes[e.indice]
+    const subred = subredes.find((s) => s.nombre === e.nombre)
     // Si el plan cambió y esa subred ya no está, mejor un error que dejar pasar cualquier cosa.
     return subred ? `${subred.red}/${subred.prefijo}` : ''
   }

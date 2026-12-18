@@ -186,7 +186,7 @@ describe('configurarAcl, desde la pestaña', () => {
   const regla = (cambios: Partial<ReglaEditable> = {}): ReglaEditable => ({
     accion: 'permit',
     protocolo: 'ip',
-    origen: { tipo: 'subred', indice: 0 },
+    origen: { tipo: 'subred', nombre: 'Ventas 🚀 Ñandú' },
     destino: { tipo: 'cualquiera' },
     puerto: '',
     ...cambios,
@@ -202,7 +202,7 @@ describe('configurarAcl, desde la pestaña', () => {
   it('usa la red de cada subred del plan, any o lo que se escribió', () => {
     const { valor } = armar({
       reglas: [
-        regla({ accion: 'deny', protocolo: 'tcp', destino: { tipo: 'subred', indice: 1 }, puerto: ' 80 ' }),
+        regla({ accion: 'deny', protocolo: 'tcp', destino: { tipo: 'subred', nombre: 'TI' }, puerto: ' 80 ' }),
         regla({ origen: { tipo: 'escrita', texto: '10.0.0.5' } }),
       ],
     })
@@ -235,8 +235,20 @@ describe('configurarAcl, desde la pestaña', () => {
     )
   })
 
+  it('sigue a cada subred por su nombre aunque el plan cambie de orden', () => {
+    const otroPlan = planificarVlsm('192.168.10.0/24', [
+      { nombre: 'TI', hosts: 100 },
+      { nombre: 'Ventas 🚀 Ñandú', hosts: 50 },
+    ]).subredes
+    const reglas = [regla({ destino: { tipo: 'subred', nombre: 'TI' } })]
+
+    expect(configurarAcl(otroPlan, { ...OPCIONES_ACL_INICIALES, reglas }, 'c').texto).toContain(
+      ' permit ip 192.168.10.128 0.0.0.63 192.168.10.0 0.0.0.127\n',
+    )
+  })
+
   it('si la subred elegida ya no está en el plan, falla en vez de dejar pasar todo', () => {
-    expect(armar({ reglas: [regla({ origen: { tipo: 'subred', indice: 5 } })] }).fallo).toEqual({
+    expect(armar({ reglas: [regla({ origen: { tipo: 'subred', nombre: 'Bodega' } })] }).fallo).toEqual({
       codigo: 'acl-direccion-invalida',
       regla: 1,
       texto: '',
@@ -244,7 +256,7 @@ describe('configurarAcl, desde la pestaña', () => {
   })
 
   it('los nombres de las subredes con tildes o emojis no llegan al texto', () => {
-    const texto = armar({ reglas: [regla(), regla({ origen: { tipo: 'subred', indice: 1 } })] }).valor?.texto ?? ''
+    const texto = armar({ reglas: [regla(), regla({ origen: { tipo: 'subred', nombre: 'TI' } })] }).valor?.texto ?? ''
 
     expect(texto).toMatch(/^[\x20-\x7e\n]*$/)
     expect(texto).not.toMatch(/Ventas|TI\b/)

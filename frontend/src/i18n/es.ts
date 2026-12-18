@@ -167,6 +167,7 @@ export const es = {
       cualquiera: 'Cualquiera (any)',
       escribir: 'Escribir…',
       subred: (nombre: string, cidr: string) => `${nombre} (${cidr})`,
+      subredQuitada: (nombre: string) => `${nombre} (ya no está en el plan)`,
       direccionDeMuestra: '10.0.0.5 o 10.0.0.0/24',
       puertoDeMuestra: 'Todos',
     },

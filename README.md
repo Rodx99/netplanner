@@ -146,7 +146,7 @@ uv run ruff check src tests
 uv run mypy src tests
 
 cd frontend
-npm run test:coverage    # 451 pruebas, cobertura mínima exigida: 80 %
+npm run test:coverage    # 453 pruebas, cobertura mínima exigida: 80 %
 npm run typecheck
 npm run lint
 npx playwright install chromium

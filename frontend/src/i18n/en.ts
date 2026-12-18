@@ -164,6 +164,7 @@ export const en: Textos = {
       cualquiera: 'Any',
       escribir: 'Type it…',
       subred: (nombre, cidr) => `${nombre} (${cidr})`,
+      subredQuitada: (nombre) => `${nombre} (no longer in the plan)`,
       direccionDeMuestra: '10.0.0.5 or 10.0.0.0/24',
       puertoDeMuestra: 'All',
     },

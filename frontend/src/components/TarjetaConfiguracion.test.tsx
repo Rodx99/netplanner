@@ -259,6 +259,30 @@ describe('TarjetaConfiguracion', () => {
     expect(screen.getByLabelText('Nombre o número')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('si el plan cambia, cada regla sigue a la misma subred o avisa que ya no está', async () => {
+    const usuario = userEvent.setup()
+    const tarjeta = (pedidos: [string, number][]) => (
+      <ProveedorIdioma>
+        <Tarjeta pedidos={pedidos} />
+      </ProveedorIdioma>
+    )
+    const { rerender } = render(tarjeta([['TI', 100], ['Ventas', 50]]))
+    await usuario.click(screen.getByRole('tab', { name: 'ACL' }))
+    await usuario.click(screen.getByRole('button', { name: 'Agregar regla' }))
+    await usuario.selectOptions(screen.getByLabelText('Destino de la regla 1'), 'Ventas (192.168.10.128/26)')
+
+    rerender(tarjeta([['Bodega', 120], ['Ventas', 50], ['TI', 20]]))
+    expect(screen.getByLabelText('Configuración de la ACL')).toHaveTextContent(
+      'permit ip 192.168.10.192 0.0.0.31 192.168.10.128 0.0.0.63',
+    )
+    expect(screen.getByLabelText('Origen de la regla 1')).toHaveDisplayValue('TI (192.168.10.192/27)')
+
+    rerender(tarjeta([['Bodega', 120], ['TI', 20]]))
+    expect(screen.getByLabelText('Destino de la regla 1')).toHaveDisplayValue('Ventas (ya no está en el plan)')
+    expect(screen.getByText(/Regla 1: falta la dirección/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Configuración de la ACL')).not.toBeInTheDocument()
+  })
+
   it('cambiar de pestaña y volver no borra las reglas de la ACL', async () => {
     const usuario = mostrar()
     await usuario.click(screen.getByRole('tab', { name: 'ACL' }))
