@@ -172,6 +172,11 @@ a {
   scroll-margin-top: 12px;
 }
 
+/* Recibe el foco tras "Actualizar plan" para que el teclado siga ahí; el plan nuevo ya lo anuncia el estado. */
+.resultados:focus {
+  outline: none;
+}
+
 .tarjeta {
   background: var(--superficie);
   border: 1px solid var(--borde);

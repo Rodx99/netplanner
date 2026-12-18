@@ -94,6 +94,19 @@ describe('resolver un ejercicio', () => {
     expect(within(tabla()).getByText('192.168.10.128/27')).toBeInTheDocument()
   })
 
+  it('después de "Actualizar plan" el foco queda en los resultados', async () => {
+    const usuario = abrir()
+    await reemplazar(usuario, 'Hosts de la subred 2', '20')
+    const resultados = screen.getByText(/este plan es del anterior/).closest('.resultados')
+
+    screen.getByRole('button', { name: 'Actualizar plan' }).focus()
+    await usuario.keyboard('{Enter}')
+
+    expect(within(tabla()).getByText('192.168.10.128/27')).toBeInTheDocument()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(resultados).toContainElement(document.activeElement as HTMLElement)
+  })
+
   it('en el celular lleva la vista al resultado, que queda debajo del formulario', async () => {
     simularPantalla({ celular: true })
     const usuario = abrir()

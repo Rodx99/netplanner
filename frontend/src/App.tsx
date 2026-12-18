@@ -20,6 +20,8 @@ export default function App() {
   const { t } = useIdioma()
   const idFormulario = useId()
   const resultados = useRef<HTMLDivElement>(null)
+  // "Actualizar plan" está en los resultados y desaparece al calcular: el foco tiene que quedar ahí, no en el principio.
+  const enfocarResultados = useRef(false)
   const [sesion, despachar] = useReducer(reducir, null, () => sesionInicial(window.location.hash, t.ejemplo))
   const [resaltada, setResaltada] = useState<number | null>(null)
   const { valor: plan, fallo } = sesion.resultado
@@ -47,7 +49,14 @@ export default function App() {
     }
   }, [hash])
 
+  useEffect(() => {
+    if (!enfocarResultados.current) return
+    enfocarResultados.current = false
+    resultados.current?.focus({ preventScroll: true })
+  }, [sesion.calculado])
+
   const calcular = (ejercicio: Ejercicio) => {
+    enfocarResultados.current = resultados.current?.contains(document.activeElement) ?? false
     despachar({ tipo: 'calcular', ejercicio })
     setResaltada(null)
     if (window.matchMedia(UNA_COLUMNA).matches) resultados.current?.scrollIntoView()
@@ -71,7 +80,7 @@ export default function App() {
           onCambiar={(ejercicio) => despachar({ tipo: 'escribir', ejercicio })}
           onCalcular={calcular}
         />
-        <div className="resultados" ref={resultados}>
+        <div className="resultados" ref={resultados} tabIndex={-1}>
           {sesion.linkDanado && <MensajeError texto={t.resultados.linkDanado} />}
           <div className={vieja ? 'aviso' : 'solo-lectores'}>
             <p role="status">
