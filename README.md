@@ -139,6 +139,9 @@ npx playwright install chromium
 npm run test:e2e         # 18 pruebas en un navegador real, en tamaño celular y computadora
 ```
 
+Con `BASE_URL`, las pruebas de navegador usan una copia ya levantada en vez de compilar la página. Por
+ejemplo, contra el Docker: `docker compose up -d --build` y `BASE_URL=http://localhost:3000 npm run test:e2e`.
+
 La configuración generada también se lee con [Batfish](https://batfish.org), que usa la gramática de los
 equipos Cisco y marca cada línea que no reconoce. Necesita Docker; la versión de Batfish (2026.08.27.3685)
 queda fija, igual que en CI:
