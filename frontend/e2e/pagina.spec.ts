@@ -165,7 +165,8 @@ test('si otra página cambia el ejercicio, avisa y deja volver', async ({ page }
     window.location.hash = '#red=10.0.0.0/24&s=5:Otra'
   })
   await expect(tabla(page)).toContainText('Otra')
-  await expect(page.getByText('Se abrió otro ejercicio desde la dirección de la página.')).toBeVisible()
+  // exact: el mismo texto también va, oculto, en la línea que se anuncia al lector de pantalla.
+  await expect(page.getByText('Se abrió otro ejercicio desde la dirección de la página.', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Volver al anterior' }).click()
   await expect(tabla(page)).toContainText('Aula')
