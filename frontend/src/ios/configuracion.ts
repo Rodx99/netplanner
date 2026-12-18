@@ -12,6 +12,8 @@ export interface OpcionesConfig {
   troncal: string
   dns: string
   vlans: ReadonlyMap<string, string>
+  /** El switch también admite ISL (3560) y necesita que se le diga que use 802.1Q. */
+  dot1q: boolean
 }
 
 export const OPCIONES_INICIALES: OpcionesConfig = {
@@ -19,6 +21,7 @@ export const OPCIONES_INICIALES: OpcionesConfig = {
   troncal: 'GigabitEthernet0/1',
   dns: '',
   vlans: new Map(),
+  dot1q: false,
 }
 
 export interface FilaVlan {
@@ -125,12 +128,12 @@ export function configurar(
       ],
     },
     switch: {
-      texto: armarConfiguracion(comentario, lineasVlan(redes, troncal)),
+      texto: armarConfiguracion(comentario, lineasVlan(redes, troncal, opciones.dot1q)),
       consejos: [
         ...(ids.some((id) => id >= PRIMERA_VLAN_EXTENDIDA) ? [{ codigo: 'vlan-extendida' } as const] : []),
         { codigo: 'puertos-de-acceso', vlan: redes[0].id, nombre: redes[0].subred.nombre },
         { codigo: 'nativa-uno' },
-        { codigo: 'isl' },
+        ...(opciones.dot1q ? [] : [{ codigo: 'isl' } as const]),
       ],
     },
   }

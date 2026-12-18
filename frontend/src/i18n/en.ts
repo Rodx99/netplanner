@@ -109,6 +109,7 @@ export const en: Textos = {
     otraInterfaz: 'Another interface…',
     otras: { router: 'Another router interface', troncal: 'Another switch port' },
     dns: 'DNS (optional)',
+    dot1q: 'My switch is a 3560 (or supports ISL)',
     dnsDeMuestra: 'For example 8.8.8.8',
     equipo: 'Device',
     equipos: { router: 'Router', switch: 'Switch' },
@@ -195,7 +196,7 @@ export const en: Textos = {
       case 'vlan-extendida':
         return 'Before pasting: VLANs from 1006 up can only be created with the switch in transparent mode. Type “vtp mode transparent” in configuration mode, or use numbers up to 1001.'
       case 'isl':
-        return 'If your switch is a 3560 or another one that also supports ISL, type “switchport trunk encapsulation dot1q” on the trunk port before “switchport mode trunk”.'
+        return 'If your switch is a 3560 or another one that also supports ISL, check “My switch is a 3560 (or supports ISL)” above: it adds “switchport trunk encapsulation dot1q” before “switchport mode trunk”.'
     }
   },
 }

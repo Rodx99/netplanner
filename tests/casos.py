@@ -75,6 +75,7 @@ def caso_al_azar(azar: Random) -> Caso:
             "troncal": azar.choice(INTERFACES_MALAS if azar.random() < 0.05 else INTERFACES),
             "dns": azar.choice(DNS_MALOS if azar.random() < 0.05 else DNS),
             "vlans": vlans,
+            "dot1q": azar.random() < 0.5,
         },
     }
 
@@ -102,7 +103,9 @@ def generar_configs(redes: list[SubredAsignada], opciones: dict[str, Any]) -> Co
             m.ConfigVlan.model_validate(
                 {
                     "vlans": [{"id": i, "nombre": s.nombre} for i, s in zip(ids, redes, strict=True)],
-                    "troncales": [{"interfaz": opciones["troncal"]}],
+                    "troncales": [
+                        {"interfaz": opciones["troncal"], "encapsulacion_dot1q": opciones["dot1q"]}
+                    ],
                 }
             )
         )

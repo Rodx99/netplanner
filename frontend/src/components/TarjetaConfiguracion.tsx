@@ -14,7 +14,7 @@ const ROUTERS = [
   { interfaz: 'FastEthernet0/0', modelos: '2811, 1841' },
 ]
 const SWITCHES = [
-  { interfaz: 'GigabitEthernet0/1', modelos: '2960' },
+  { interfaz: 'GigabitEthernet0/1', modelos: '2960, 3560' },
   { interfaz: 'FastEthernet0/24', modelos: '2950' },
 ]
 
@@ -87,14 +87,24 @@ export function TarjetaConfiguracion({ subredes, opciones, onCambiar }: Props) {
               idError={esDeLaInterfaz(fallo, 'router') ? idError : undefined}
               onCambiar={(router) => onCambiar({ ...opciones, router })}
             />
-            <SelectorInterfaz
-              etiqueta={textos.interfaces.troncal}
-              etiquetaDeOtra={textos.otras.troncal}
-              equipos={SWITCHES}
-              valor={opciones.troncal}
-              idError={esDeLaInterfaz(fallo, 'troncal') ? idError : undefined}
-              onCambiar={(troncal) => onCambiar({ ...opciones, troncal })}
-            />
+            <div className="con-casilla">
+              <SelectorInterfaz
+                etiqueta={textos.interfaces.troncal}
+                etiquetaDeOtra={textos.otras.troncal}
+                equipos={SWITCHES}
+                valor={opciones.troncal}
+                idError={esDeLaInterfaz(fallo, 'troncal') ? idError : undefined}
+                onCambiar={(troncal) => onCambiar({ ...opciones, troncal })}
+              />
+              <label className="casilla">
+                <input
+                  type="checkbox"
+                  checked={opciones.dot1q}
+                  onChange={(e) => onCambiar({ ...opciones, dot1q: e.target.checked })}
+                />
+                {textos.dot1q}
+              </label>
+            </div>
             <div className="campo">
               <label htmlFor={idDns}>{textos.dns}</label>
               <input

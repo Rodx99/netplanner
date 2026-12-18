@@ -136,6 +136,33 @@ details[open] > summary .flecha {
   gap: 16px;
 }
 
+/* Un campo con su casilla debajo, en la misma celda de la grilla. */
+.con-casilla {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: var(--control);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--acento);
+}
+
 .barra {
   display: flex;
   flex-wrap: wrap;

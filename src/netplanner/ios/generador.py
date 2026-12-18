@@ -78,7 +78,7 @@ def generar_vlan(c: m.ConfigVlan) -> ConfigGenerada:
             )
         elif t.permitidas and t.nativa not in t.permitidas:
             advertencias.append(f"La VLAN nativa {t.nativa} no está entre las permitidas en {t.interfaz}.")
-    if c.troncales:
+    if any(not t.encapsulacion_dot1q for t in c.troncales):
         advertencias.append(
             "En switches que también admiten ISL (p. ej. Catalyst 3560) agrega "
             "'switchport trunk encapsulation dot1q' antes de 'switchport mode trunk'."
@@ -89,6 +89,7 @@ def generar_vlan(c: m.ConfigVlan) -> ConfigGenerada:
             "interfaz": t.interfaz,
             "nativa": t.nativa,
             "permitidas": compactar_vlans(t.permitidas) if t.permitidas else None,
+            "encapsulacion_dot1q": t.encapsulacion_dot1q,
         }
         for t in c.troncales
     ]

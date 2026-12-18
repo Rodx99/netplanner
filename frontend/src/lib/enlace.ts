@@ -44,6 +44,7 @@ export function crearHash({ ejercicio, opciones }: Compartido): string {
     ...ejercicio.subredes.map((s) => ['s', `${s.hosts}:${s.nombre}`]),
     ...Array.from(opciones.vlans, ([nombre, vlan]) => ['v', `${vlan}:${nombre}`]),
     ...OPCIONES_DE_TEXTO.filter((o) => opciones[o] !== OPCIONES_INICIALES[o]).map((o) => [o, opciones[o]]),
+    ...(opciones.dot1q ? [['enc', '1']] : []),
   ])
   // Después de `#` no hace falta codificar `/` ni `:`, y así el link se puede leer.
   return `#${parametros.toString().replaceAll('%2F', '/').replaceAll('%3A', ':')}`
@@ -58,6 +59,8 @@ export function leerHash(hash: string): Compartido | 'vacio' | 'danado' {
   const subredes = leerPares(parametros.getAll('s'), SUBRED)
   const vlans = leerPares(parametros.getAll('v'), VLAN)
   const [router, troncal, dns] = OPCIONES_DE_TEXTO.map((o) => parametros.get(o) ?? OPCIONES_INICIALES[o])
+  // 'enc=1' marca un switch que pide dot1q; un link viejo no lo trae.
+  const enc = parametros.get('enc')
 
   const bien =
     red !== '' &&
@@ -68,12 +71,13 @@ export function leerHash(hash: string): Compartido | 'vacio' | 'danado' {
     subredes.every(([, nombre]) => nombre !== '') &&
     vlans !== null &&
     vlans.length <= SUBREDES_MAXIMAS &&
-    [router, troncal, dns].every((o) => o.length <= LARGO_OPCION)
+    [router, troncal, dns].every((o) => o.length <= LARGO_OPCION) &&
+    (enc === null || enc === '1')
   if (!bien) return 'danado'
 
   return {
     ejercicio: { red, subredes: subredes.map(([hosts, nombre]) => ({ nombre, hosts })) },
-    opciones: { router, troncal, dns, vlans: new Map(vlans.map(([vlan, nombre]) => [nombre, vlan])) },
+    opciones: { router, troncal, dns, vlans: new Map(vlans.map(([vlan, nombre]) => [nombre, vlan])), dot1q: enc === '1' },
   }
 }
 

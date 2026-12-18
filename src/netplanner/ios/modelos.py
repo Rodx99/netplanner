@@ -42,6 +42,10 @@ class Troncal(Modelo):
         default=None, max_length=256, description="Vacío o ausente: todas las VLAN."
     )
     nativa: VlanId = 1
+    encapsulacion_dot1q: bool = Field(
+        default=False,
+        description="Agrega 'switchport trunk encapsulation dot1q', que piden los switches con ISL (3560).",
+    )
 
 
 class ConfigVlan(Modelo):

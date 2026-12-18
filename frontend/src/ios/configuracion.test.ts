@@ -151,6 +151,14 @@ describe('consejos', () => {
     expect(codigos(generar({ dns: '1.1.1.1' })?.router)).toEqual(['conectar'])
   })
 
+  it('sin el consejo de ISL cuando ya se agregó dot1q', () => {
+    const config = generar({ dot1q: true })
+
+    expect(lineas(config?.switch.texto)).toContain(' switchport trunk encapsulation dot1q')
+    expect(codigos(config?.switch)).not.toContain('isl')
+    expect(lineas(generar()?.switch.texto)).not.toContain(' switchport trunk encapsulation dot1q')
+  })
+
   it('avisa antes de pegar si hay VLAN extendidas', () => {
     const config = generar({ vlans: new Map([['Ventas', '1006']]) })
 
