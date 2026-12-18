@@ -128,6 +128,30 @@
   box-shadow: 0 4px 10px rgb(0 0 0 / 0.18);
 }
 
+/*
+ * Con muchas subredes, los bloques van pegados: sus colores ya los distinguen, y una línea separadora taparía
+ * los que miden un píxel. Si aun así no entran, el mapa se desliza dentro de su recuadro, como la tabla. Como el
+ * recuadro recorta lo que sobresale, el bloque señalado se marca con un contorno en vez de levantarse.
+ */
+.mapa.denso {
+  gap: 0;
+  overflow-x: auto;
+  padding-block: 3px;
+}
+
+.mapa.denso .bloque {
+  min-width: 1px;
+  border-radius: 0;
+}
+
+.mapa.denso .bloque[data-resaltado='true'] {
+  position: relative;
+  z-index: 1;
+  transform: none;
+  box-shadow: none;
+  outline: 2px solid var(--texto);
+}
+
 .bloque.libre {
   color: var(--texto-suave);
   font-weight: 500;

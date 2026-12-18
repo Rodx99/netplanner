@@ -6,6 +6,8 @@ import { segmentosDelMapa, ultimaDireccion } from '../lib/ip'
 
 // Debajo de esta fracción del ancho el texto no entra; el bloque queda con su color y su detalle.
 const FRACCION_MINIMA_PARA_ETIQUETA = 0.07
+// Con más bloques que estos, separados no entran en un celular: el mapa los pone pegados.
+const SEGMENTOS_PARA_MAPA_DENSO = 40
 
 interface Props {
   plan: PlanVlsm
@@ -30,7 +32,7 @@ export function MapaDirecciones({ plan, resaltada, onResaltar }: Props) {
     <section className="tarjeta" aria-labelledby="titulo-mapa">
       <h2 id="titulo-mapa">{t.mapa.titulo}</h2>
       <p className="ayuda">{t.mapa.ayuda}</p>
-      <ol className="mapa">
+      <ol className={segmentos.length > SEGMENTOS_PARA_MAPA_DENSO ? 'mapa denso' : 'mapa'}>
         {segmentos.map((s) => {
           const conEtiqueta = s.tamano / total >= FRACCION_MINIMA_PARA_ETIQUETA
           const estilo = { flexGrow: s.tamano }

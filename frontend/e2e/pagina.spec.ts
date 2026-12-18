@@ -118,3 +118,33 @@ test('en la pantalla más chica nada se sale de los costados', async ({ page }) 
 
   expect(sobra).toBe(0)
 })
+
+
+/** '#red=…&s=2:E1&s=2:E2…': tantas subredes de 2 hosts como se pidan. */
+function linkConEnlaces(red: string, cantidad: number) {
+  const subredes = Array.from({ length: cantidad }, (_, i) => `s=2:E${i + 1}`)
+  return `/#red=${red}&${subredes.join('&')}`
+}
+
+const sobraDelDocumento = (pagina: Page) =>
+  pagina.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+test('con 60 subredes el mapa entra en la pantalla más chica', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(linkConEnlaces('10.0.0.0/24', 60))
+  await expect(tabla(page)).toContainText('E60')
+
+  const mapa = page.locator('.mapa')
+  const sobraDelMapa = await mapa.evaluate((el) => el.scrollWidth - el.clientWidth)
+
+  expect(await sobraDelDocumento(page)).toBe(0)
+  expect(sobraDelMapa).toBe(0)
+})
+
+test('con 256 subredes nada se sale de los costados', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(linkConEnlaces('10.0.0.0/22', 256))
+  await expect(tabla(page)).toContainText('E256')
+
+  expect(await sobraDelDocumento(page)).toBe(0)
+})
