@@ -4,6 +4,15 @@
   justify-self: start;
 }
 
+.red-practica {
+  margin: -4px 0 14px;
+  font-size: 0.9375rem;
+}
+
+.red-practica strong {
+  font-family: var(--mono);
+}
+
 .subredes-practica {
   list-style: none;
   margin: 0;

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '../App'
 import { ProveedorIdioma } from '../i18n/ProveedorIdioma'
+import { simularPantalla } from '../test/setup'
 
 // Ventas, 50 hosts: 192.168.10.0/26, hosts de .1 a .62 y broadcast .63.
 const VENTAS = '#red=192.168.10.0/24&s=50:Ventas&modo=practica'
@@ -56,6 +57,29 @@ describe('modo práctica', () => {
     expect(campo('Broadcast')).not.toHaveAccessibleDescription()
     await usuario.click(screen.getByRole('button', { name: 'Comprobar' }))
     expect(campo('Broadcast')).toHaveAccessibleDescription('Bien')
+  })
+
+  it('muestra la red que hay que dividir', () => {
+    abrir(VENTAS)
+
+    expect(screen.getByRole('region', { name: 'Practica la cuenta' })).toHaveTextContent('Red a dividir: 192.168.10.0/24')
+  })
+
+  it('ver respuestas deja el teclado en el aviso de las respuestas, que el lector lee', async () => {
+    const usuario = abrir(VENTAS)
+
+    await usuario.click(screen.getByRole('button', { name: 'Ver respuestas' }))
+
+    expect(screen.getByText(/Abajo están las respuestas/)).toHaveFocus()
+  })
+
+  it('en el celular, ejercicio al azar lleva la vista a los resultados', async () => {
+    simularPantalla({ celular: true })
+    const usuario = abrir(VENTAS)
+
+    await usuario.click(screen.getByRole('button', { name: 'Ejercicio al azar' }))
+
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
   })
 
   it('ver respuestas muestra el plan completo', async () => {

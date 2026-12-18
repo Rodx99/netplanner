@@ -137,6 +137,7 @@ export const en: Textos = {
     resolver: 'Solve',
     practicar: 'Practice',
     titulo: 'Practice the math',
+    redADividir: 'Network to split:',
     ayuda:
       'The subnets come in the order VLSM assigns them, from largest to smallest. Type the network with its prefix, the first and last host and the broadcast.',
     hosts: (n: number) => `${numero(n)} ${n === 1 ? 'host' : 'hosts'}`,

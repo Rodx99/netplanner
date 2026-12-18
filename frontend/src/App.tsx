@@ -82,6 +82,8 @@ export default function App() {
     enfocarResultados.current = true
     despachar({ tipo: 'azar', ejercicio: ejercicioAlAzar(crearAleatorio(semilla), t.practica.nombres) })
     setResaltada(null)
+    // Igual que al calcular: en el celular la tarjeta con la red nueva queda arriba, a la vista.
+    if (window.matchMedia(UNA_COLUMNA).matches) resultados.current?.scrollIntoView()
   }
 
   return (
@@ -127,6 +129,7 @@ export default function App() {
               {practicando && (
                 <Practica
                   key={`${sesion.numero}-${JSON.stringify(sesion.calculado)}`}
+                  red={plan.red}
                   subredes={plan.subredes}
                   respuestas={sesion.respuestas}
                   revelado={sesion.revelado}

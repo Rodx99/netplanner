@@ -63,9 +63,13 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
   switch (accion.tipo) {
     case 'abrir': {
       const nueva = sesionInicial(accion.hash, accion.ejemplo, sesion.numero + 1)
-      const igual = !estaDesactualizada(sesion) && hashCompleto(nueva) === hashCompleto(sesion)
-      // Se guarda el de la persona: si llegan varios seguidos, o el mismo escrito de otra forma, se sigue pudiendo volver.
-      return { ...nueva, anterior: sesion.anterior ?? (igual ? null : { ...sesion, anterior: null }) }
+      const hash = hashCompleto(nueva)
+      // Dos ejercicios que no se pueden resolver no tienen link: no se sabe si son el mismo.
+      const igual = hash !== null && !estaDesactualizada(sesion) && hash === hashCompleto(sesion)
+      // El mismo ejercicio, aunque venga escrito de otra forma: no se pierde nada, ni las respuestas.
+      if (igual) return { ...sesion, linkDanado: nueva.linkDanado }
+      // Se guarda el de la persona: si llegan varios seguidos, se sigue pudiendo volver a él.
+      return { ...nueva, anterior: sesion.anterior ?? { ...sesion, anterior: null } }
     }
     case 'traducir': {
       if (accion.ejemplo === sesion.ejemplo) return sesion
@@ -84,19 +88,27 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
     }
     case 'escribir':
       return { ...sesion, borrador: accion.ejercicio }
-    case 'calcular':
+    case 'calcular': {
+      // Calcular otra vez lo mismo (por ejemplo, con Enter en el formulario) no borra lo que se estaba practicando.
+      const mismo = JSON.stringify(accion.ejercicio) === JSON.stringify(sesion.calculado)
       return {
         ...sesion,
         linkDanado: false,
         borrador: accion.ejercicio,
         calculado: accion.ejercicio,
         resultado: resolver(accion.ejercicio),
-        respuestas: [],
-        revelado: false,
+        respuestas: mismo ? sesion.respuestas : [],
+        revelado: mismo && sesion.revelado,
         anterior: null,
       }
+    }
     case 'azar':
-      return { ...reducir(sesion, { tipo: 'calcular', ejercicio: accion.ejercicio }), numero: sesion.numero + 1 }
+      return {
+        ...reducir(sesion, { tipo: 'calcular', ejercicio: accion.ejercicio }),
+        numero: sesion.numero + 1,
+        respuestas: [],
+        revelado: false,
+      }
     case 'cambiarModo':
       return { ...sesion, modo: accion.modo }
     case 'responder': {

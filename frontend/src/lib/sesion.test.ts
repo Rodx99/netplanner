@@ -198,6 +198,33 @@ describe('reducir', () => {
     expect(reducir(respondida, { tipo: 'azar', ejercicio: nuevo }).numero).toBe(respondida.numero + 1)
   })
 
+  it('calcular otra vez el mismo ejercicio no borra las respuestas', () => {
+    const practicando = sesionInicial('#red=10.0.0.0/24&s=50:Aula&modo=practica')
+    const respondida = reducir(practicando, { tipo: 'responder', indice: 0, respuesta: { ...VACIA, red: '10.0.0.0/26' } })
+
+    const otraVez = reducir(respondida, { tipo: 'calcular', ejercicio: ejercicio('10.0.0.0/24', ['Aula', '50']) })
+
+    expect(otraVez.respuestas[0].red).toBe('10.0.0.0/26')
+  })
+
+  it('abrir el mismo ejercicio escrito de otra forma no borra las respuestas', () => {
+    const practicando = sesionInicial('#red=10.0.0.0/24&s=50:Aula&modo=practica')
+    const respondida = reducir(practicando, { tipo: 'responder', indice: 0, respuesta: { ...VACIA, red: '10.0.0.0/26' } })
+
+    const reabierta = reducir(respondida, { tipo: 'abrir', hash: '#red=10.0.0.0%2F24&s=50:Aula&modo=practica', ejemplo: es.ejemplo })
+
+    expect(reabierta.respuestas[0].red).toBe('10.0.0.0/26')
+    expect(reabierta.numero).toBe(respondida.numero)
+  })
+
+  it('dos ejercicios que no se pueden resolver no cuentan como el mismo', () => {
+    const imposible = sesionInicial('#red=10.0.0.0/30&s=500:A')
+
+    const otro = reducir(imposible, { tipo: 'abrir', hash: '#red=10.0.0.0/30&s=600:B', ejemplo: es.ejemplo })
+
+    expect(otro.calculado.subredes[0].nombre).toBe('B')
+  })
+
   it('el modo práctica queda en la dirección, también con el ejemplo', () => {
     const practicando = reducir(sesionInicial(''), { tipo: 'cambiarModo', modo: 'practicar' })
 

@@ -140,6 +140,7 @@ export const es = {
     resolver: 'Resolver',
     practicar: 'Practicar',
     titulo: 'Practica la cuenta',
+    redADividir: 'Red a dividir:',
     ayuda:
       'Las subredes van en el orden en que las asigna VLSM, de la más grande a la más chica. Escribe la red con su prefijo, el primer y el último host y el broadcast.',
     hosts: (n: number) => `${numero(n)} ${n === 1 ? 'host' : 'hosts'}`,
