@@ -270,38 +270,57 @@ pre {
   list-style: none;
 }
 
-/* Cada regla en una fila que se parte en varias si no entra: acción, protocolo, origen, destino, puerto. */
 .regla-acl {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px 12px;
   border: 1px solid var(--borde);
   border-radius: 7px;
 }
 
-.regla-acl select,
-.regla-acl input {
-  flex: 1 1 9rem;
-  width: auto;
-}
-
-.regla-acl input.puerto {
-  flex: 0 1 6rem;
+.cabeza-regla {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .numero-regla {
-  flex: 0 0 100%;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--texto-suave);
 }
 
 .regla-acl .quitar {
-  flex: none;
+  min-width: 0;
   width: var(--control);
   padding: 0;
   font-size: 1.125rem;
   line-height: 1;
+}
+
+/* Acción, protocolo, origen, destino y puerto: se parten en varias filas si no entran.
+   Origen y destino llevan el nombre y la red de la subred, así que piden más lugar. */
+.campos-regla {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campos-regla select,
+.campos-regla input {
+  flex: 1 1 8rem;
+  width: auto;
+}
+
+.campos-regla .accion {
+  flex-basis: 9rem;
+}
+
+.campos-regla .extremo {
+  flex: 2 1 16rem;
+}
+
+.campos-regla input.puerto {
+  flex: 0 1 6rem;
 }

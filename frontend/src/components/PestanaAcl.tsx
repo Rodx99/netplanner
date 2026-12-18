@@ -94,63 +94,68 @@ export function PestanaAcl({ subredes, interfaces, opciones, onCambiar, fallo, i
           {opciones.reglas.map((regla, i) => (
             // Las reglas no tienen otra identidad que su lugar en la lista, que es también su orden en IOS.
             <li key={i} className="regla-acl">
-              <span className="numero-regla">{textos.regla(i + 1)}</span>
-              <select
-                aria-label={textos.campoDe(textos.campos.accion, i + 1)}
-                value={regla.accion}
-                onChange={(e) => cambiarRegla(i, { accion: e.target.value as 'permit' | 'deny' })}
-              >
-                <option value="permit">{textos.acciones.permit}</option>
-                <option value="deny">{textos.acciones.deny}</option>
-              </select>
-              {extendida && (
-                <select
-                  aria-label={textos.campoDe(textos.campos.protocolo, i + 1)}
-                  value={regla.protocolo}
-                  onChange={(e) => cambiarRegla(i, { protocolo: e.target.value as Protocolo })}
+              <div className="cabeza-regla">
+                <span className="numero-regla">{textos.regla(i + 1)}</span>
+                <button
+                  type="button"
+                  className="boton-borde quitar"
+                  aria-label={textos.quitar(i + 1)}
+                  onClick={() => onCambiar({ ...opciones, reglas: opciones.reglas.filter((_, j) => j !== i) })}
                 >
-                  {PROTOCOLOS.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
+                  ×
+                </button>
+              </div>
+              <div className="campos-regla">
+                <select
+                  className="accion"
+                  aria-label={textos.campoDe(textos.campos.accion, i + 1)}
+                  value={regla.accion}
+                  onChange={(e) => cambiarRegla(i, { accion: e.target.value as 'permit' | 'deny' })}
+                >
+                  <option value="permit">{textos.acciones.permit}</option>
+                  <option value="deny">{textos.acciones.deny}</option>
                 </select>
-              )}
-              <ElegirExtremo
-                etiqueta={textos.campoDe(textos.campos.origen, i + 1)}
-                etiquetaEscrita={textos.campoDe(textos.campos.escritoOrigen, i + 1)}
-                subredes={subredes}
-                valor={regla.origen}
-                onCambiar={(origen) => cambiarRegla(i, { origen })}
-              />
-              {extendida && (
+                {extendida && (
+                  <select
+                    aria-label={textos.campoDe(textos.campos.protocolo, i + 1)}
+                    value={regla.protocolo}
+                    onChange={(e) => cambiarRegla(i, { protocolo: e.target.value as Protocolo })}
+                  >
+                    {PROTOCOLOS.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <ElegirExtremo
-                  etiqueta={textos.campoDe(textos.campos.destino, i + 1)}
-                  etiquetaEscrita={textos.campoDe(textos.campos.escritoDestino, i + 1)}
+                  etiqueta={textos.campoDe(textos.campos.origen, i + 1)}
+                  etiquetaEscrita={textos.campoDe(textos.campos.escritoOrigen, i + 1)}
                   subredes={subredes}
-                  valor={regla.destino}
-                  onCambiar={(destino) => cambiarRegla(i, { destino })}
+                  valor={regla.origen}
+                  onCambiar={(origen) => cambiarRegla(i, { origen })}
                 />
-              )}
-              {extendida && (regla.protocolo === 'tcp' || regla.protocolo === 'udp') && (
-                <input
-                  className="puerto"
-                  aria-label={textos.campoDe(textos.campos.puerto, i + 1)}
-                  inputMode="numeric"
-                  value={regla.puerto}
-                  onChange={(e) => cambiarRegla(i, { puerto: e.target.value.replace(/\D/g, '').slice(0, LARGO_PUERTO) })}
-                  placeholder={textos.puertoDeMuestra}
-                  autoComplete="off"
-                />
-              )}
-              <button
-                type="button"
-                className="boton-borde quitar"
-                aria-label={textos.quitar(i + 1)}
-                onClick={() => onCambiar({ ...opciones, reglas: opciones.reglas.filter((_, j) => j !== i) })}
-              >
-                ×
-              </button>
+                {extendida && (
+                  <ElegirExtremo
+                    etiqueta={textos.campoDe(textos.campos.destino, i + 1)}
+                    etiquetaEscrita={textos.campoDe(textos.campos.escritoDestino, i + 1)}
+                    subredes={subredes}
+                    valor={regla.destino}
+                    onCambiar={(destino) => cambiarRegla(i, { destino })}
+                  />
+                )}
+                {extendida && (regla.protocolo === 'tcp' || regla.protocolo === 'udp') && (
+                  <input
+                    className="puerto"
+                    aria-label={textos.campoDe(textos.campos.puerto, i + 1)}
+                    inputMode="numeric"
+                    value={regla.puerto}
+                    onChange={(e) => cambiarRegla(i, { puerto: e.target.value.replace(/\D/g, '').slice(0, LARGO_PUERTO) })}
+                    placeholder={textos.puertoDeMuestra}
+                    autoComplete="off"
+                  />
+                )}
+              </div>
             </li>
           ))}
         </ol>
@@ -189,7 +194,7 @@ function ElegirExtremo({ etiqueta, etiquetaEscrita, subredes, valor, onCambiar }
 
   return (
     <>
-      <select aria-label={etiqueta} value={elegido} onChange={(e) => alElegir(e.target.value)}>
+      <select className="extremo" aria-label={etiqueta} value={elegido} onChange={(e) => alElegir(e.target.value)}>
         {subredes.map((s, i) => (
           <option key={s.nombre} value={`subred-${i}`}>
             {textos.subred(s.nombre, `${s.red}/${s.prefijo}`)}
@@ -200,7 +205,7 @@ function ElegirExtremo({ etiqueta, etiquetaEscrita, subredes, valor, onCambiar }
       </select>
       {valor.tipo === 'escrita' && (
         <input
-          className="ip"
+          className="ip extremo"
           aria-label={etiquetaEscrita}
           inputMode="decimal"
           value={valor.texto}

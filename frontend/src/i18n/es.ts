@@ -163,7 +163,7 @@ export const es = {
         escritoOrigen: 'Dirección de origen',
         escritoDestino: 'Dirección de destino',
       },
-      acciones: { permit: 'permit (dejar pasar)', deny: 'deny (bloquear)' },
+      acciones: { permit: 'permit (pasa)', deny: 'deny (bloquea)' },
       cualquiera: 'Cualquiera (any)',
       escribir: 'Escribir…',
       subred: (nombre: string, cidr: string) => `${nombre} (${cidr})`,
