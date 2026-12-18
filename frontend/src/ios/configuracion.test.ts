@@ -159,6 +159,11 @@ describe('consejos', () => {
     expect(lineas(generar()?.switch.texto)).not.toContain(' switchport trunk encapsulation dot1q')
   })
 
+  it('con dot1q avisa que un 2960 o un 2950 rechazan esa línea', () => {
+    expect(codigos(generar({ dot1q: true })?.switch)).toContain('dot1q')
+    expect(codigos(generar()?.switch)).not.toContain('dot1q')
+  })
+
   it('avisa antes de pegar si hay VLAN extendidas', () => {
     const config = generar({ vlans: new Map([['Ventas', '1006']]) })
 

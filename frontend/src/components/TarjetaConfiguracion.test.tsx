@@ -158,6 +158,7 @@ describe('TarjetaConfiguracion', () => {
 
     expect(deSwitch()).toHaveTextContent('switchport trunk encapsulation dot1q switchport mode trunk')
     expect(screen.queryByText(/otro que también admite ISL/)).not.toBeInTheDocument()
+    expect(screen.getByText(/es un 2960 o un 2950/)).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Switch' })).toHaveAttribute('aria-selected', 'true')
   })
 })

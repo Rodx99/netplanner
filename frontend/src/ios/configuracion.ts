@@ -45,6 +45,7 @@ export type Consejo =
   | { codigo: 'puertos-de-acceso'; vlan: number; nombre: string }
   | { codigo: 'nativa-uno' }
   | { codigo: 'isl' }
+  | { codigo: 'dot1q' }
   | { codigo: 'vlan-extendida' }
 
 export interface Bloque {
@@ -133,7 +134,7 @@ export function configurar(
         ...(ids.some((id) => id >= PRIMERA_VLAN_EXTENDIDA) ? [{ codigo: 'vlan-extendida' } as const] : []),
         { codigo: 'puertos-de-acceso', vlan: redes[0].id, nombre: redes[0].subred.nombre },
         { codigo: 'nativa-uno' },
-        ...(opciones.dot1q ? [] : [{ codigo: 'isl' } as const]),
+        opciones.dot1q ? ({ codigo: 'dot1q' } as const) : ({ codigo: 'isl' } as const),
       ],
     },
   }

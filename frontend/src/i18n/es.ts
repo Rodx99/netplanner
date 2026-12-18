@@ -5,6 +5,8 @@ import type { Consejo, Enlace } from '../ios/configuracion.ts'
 import { superindice } from './formato.ts'
 
 const numero = (n: number) => n.toLocaleString('es-BO')
+// La casilla y los consejos que la nombran usan el mismo texto.
+const CASILLA_DOT1Q = 'Mi switch es un 3560 (o admite ISL)'
 
 export const es = {
   numero,
@@ -113,7 +115,7 @@ export const es = {
     otraInterfaz: 'Otra interfaz…',
     otras: { router: 'Otra interfaz del router', troncal: 'Otro puerto del switch' },
     dns: 'DNS (opcional)',
-    dot1q: 'Mi switch es un 3560 (o admite ISL)',
+    dot1q: CASILLA_DOT1Q,
     dnsDeMuestra: 'Por ejemplo 8.8.8.8',
     equipo: 'Equipo',
     equipos: { router: 'Router', switch: 'Switch' },
@@ -200,7 +202,9 @@ export const es = {
       case 'vlan-extendida':
         return 'Antes de pegar: las VLAN de la 1006 en adelante solo se crean con el switch en modo transparente. Escribe «vtp mode transparent» en modo configuración, o usa números hasta el 1001.'
       case 'isl':
-        return 'Si tu switch es un 3560 u otro que también admite ISL, marca «Mi switch es un 3560 (o admite ISL)» arriba: así se agrega «switchport trunk encapsulation dot1q» antes de «switchport mode trunk».'
+        return `Si tu switch es un 3560 u otro que también admite ISL, marca «${CASILLA_DOT1Q}» arriba: así se agrega «switchport trunk encapsulation dot1q» antes de «switchport mode trunk».`
+      case 'dot1q':
+        return `Si tu switch es un 2960 o un 2950, desmarca «${CASILLA_DOT1Q}»: esos solo usan 802.1Q y rechazan «switchport trunk encapsulation dot1q».`
     }
   },
 }

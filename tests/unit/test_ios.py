@@ -84,7 +84,7 @@ def test_troncal_sin_dot1q_no_la_agrega_y_aconseja_revisar_isl() -> None:
     config = gen.generar_vlan(vlans())
 
     assert " switchport trunk encapsulation dot1q" not in lineas(config.configuracion)
-    assert any("ISL" in a for a in config.advertencias)
+    assert any("ISL" in a and '"encapsulacion_dot1q": true' in a for a in config.advertencias)
 
 
 @pytest.mark.parametrize(
