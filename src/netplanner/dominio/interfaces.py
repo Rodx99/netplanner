@@ -38,5 +38,20 @@ def normalizar_interfaz(texto: str) -> str:
     return tipo + coincidencia.group(2)
 
 
+_NUMERO_DE_SUBINTERFAZ = re.compile(r"[1-9]\d{0,9}")
+_SUBINTERFAZ_MAXIMA = 4_294_967_295
+
+
+def normalizar_subinterfaz(texto: str) -> str:
+    """Una interfaz o una subinterfaz ('g0/0/0.10'), como las LAN de router-on-a-stick."""
+    limpio = texto.strip()
+    base, punto, numero = limpio.rpartition(".")
+    if not punto:
+        return normalizar_interfaz(limpio)
+    if not _NUMERO_DE_SUBINTERFAZ.fullmatch(numero) or int(numero) > _SUBINTERFAZ_MAXIMA:
+        raise EntradaInvalida(f"'{texto}' no es una subinterfaz Cisco válida (por ejemplo g0/0/0.10).")
+    return f"{normalizar_interfaz(base)}.{numero}"
+
+
 def tipo_de_interfaz(nombre: str) -> str:
     return nombre.rstrip("0123456789/")

@@ -283,6 +283,13 @@ def test_ospf_rechaza_errores(cambios: dict[str, object]) -> None:
         gen.generar_ospf(ospf(**cambios))
 
 
+def test_ospf_acepta_subinterfaces_pasivas() -> None:
+    texto = lineas(gen.generar_ospf(ospf(pasivas=["g0/0/0.10", "Gi0/0/0.20"])).configuracion)
+
+    assert " passive-interface GigabitEthernet0/0/0.10" in texto
+    assert " passive-interface GigabitEthernet0/0/0.20" in texto
+
+
 # ---------- ACL ----------
 
 
@@ -418,3 +425,10 @@ def test_acl_solo_deny_avisa_que_bloquea_todo() -> None:
 def test_acl_rechaza_reglas_incoherentes(cambios: dict[str, object]) -> None:
     with pytest.raises(ErrorDeDominio):
         gen.generar_acl(acl(**cambios))
+
+
+def test_acl_se_aplica_en_una_subinterfaz() -> None:
+    texto = lineas(gen.generar_acl(acl(aplicar={"interfaz": "g0/0/0.20", "direccion": "out"})).configuracion)
+
+    assert "interface GigabitEthernet0/0/0.20" in texto
+    assert " ip access-group WEB out" in texto
