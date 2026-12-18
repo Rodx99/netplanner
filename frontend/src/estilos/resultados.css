@@ -21,6 +21,11 @@
   background: var(--acento-suave);
 }
 
+/* No se pega arriba: si además el plan quedó viejo, ese es el aviso que tiene que quedar a la vista. */
+.aviso.otro-ejercicio {
+  position: static;
+}
+
 .error {
   border-color: var(--error);
   background: var(--error-fondo);

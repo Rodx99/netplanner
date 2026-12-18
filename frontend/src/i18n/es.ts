@@ -43,6 +43,8 @@ export const es = {
     viejo: 'Cambiaste el ejercicio y este plan es del anterior.',
     actualizar: 'Actualizar plan',
     linkDanado: 'El link está incompleto o dañado, así que te mostramos un ejemplo.',
+    otroEjercicio: 'Se abrió otro ejercicio desde la dirección de la página.',
+    volverAlAnterior: 'Volver al anterior',
   },
   resumen: {
     titulo: 'Resumen',

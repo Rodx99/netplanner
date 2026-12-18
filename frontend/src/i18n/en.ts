@@ -42,6 +42,8 @@ export const en: Textos = {
     viejo: 'You changed the exercise and this plan is for the previous one.',
     actualizar: 'Update plan',
     linkDanado: 'The link is incomplete or damaged, so here is an example instead.',
+    otroEjercicio: 'Another exercise was opened from the page address.',
+    volverAlAnterior: 'Go back to the previous one',
   },
   resumen: {
     titulo: 'Summary',

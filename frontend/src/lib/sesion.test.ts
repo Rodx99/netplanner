@@ -92,6 +92,47 @@ describe('reducir', () => {
     expect(segunda.borrador).toEqual(segunda.calculado)
   })
 
+  it('abrir otro link guarda el ejercicio anterior', () => {
+    const primera = sesionInicial('#red=10.0.0.0/24&s=50:Aula')
+    const segunda = reducir(primera, { tipo: 'abrir', hash: '#red=10.0.0.0/24&s=5:Otra', ejemplo: es.ejemplo })
+
+    expect(segunda.anterior?.calculado).toEqual(primera.calculado)
+  })
+
+  it('abrir el mismo ejercicio que ya está en pantalla no guarda nada que volver', () => {
+    const primera = sesionInicial('#red=10.0.0.0/24&s=50:Aula')
+    const misma = reducir(primera, { tipo: 'abrir', hash: '#red=10.0.0.0/24&s=50:Aula', ejemplo: es.ejemplo })
+
+    expect(misma.anterior).toBeNull()
+  })
+
+  it('volver restaura el ejercicio anterior, con lo que estaba escribiendo, y quita el aviso', () => {
+    const escrita = reducir(sesionInicial('#red=10.0.0.0/24&s=50:Aula'), {
+      tipo: 'escribir',
+      ejercicio: ejercicio('10.0.0.0/24', ['Aula', '60']),
+    })
+    const abierta = reducir(escrita, { tipo: 'abrir', hash: '#red=10.0.0.0/24&s=5:Otra', ejemplo: es.ejemplo })
+
+    const vuelta = reducir(abierta, { tipo: 'volver' })
+
+    expect(vuelta.calculado).toEqual(escrita.calculado)
+    expect(vuelta.borrador).toEqual(escrita.borrador)
+    expect(vuelta.anterior).toBeNull()
+    expect(vuelta.numero).not.toBe(abierta.numero)
+  })
+
+  it('calcular quita el aviso', () => {
+    const abierta = reducir(sesionInicial('#red=10.0.0.0/24&s=50:Aula'), {
+      tipo: 'abrir',
+      hash: '#red=10.0.0.0/24&s=5:Otra',
+      ejemplo: es.ejemplo,
+    })
+
+    const calculada = reducir(abierta, { tipo: 'calcular', ejercicio: ejercicio('10.0.0.0/24', ['Otra', '9']) })
+
+    expect(calculada.anterior).toBeNull()
+  })
+
   it('al cambiar de idioma solo traduce el ejemplo sin tocar, y conserva el aviso de link dañado', () => {
     const traducir = { tipo: 'traducir', ejemplo: en.ejemplo } as const
     const danada = reducir(sesionInicial('#roto'), traducir)

@@ -156,3 +156,21 @@ test('con 256 subredes nada se sale de los costados', async ({ page }) => {
 
   expect(await sobraDelDocumento(page)).toBe(0)
 })
+
+test('si otra página cambia el ejercicio, avisa y deja volver', async ({ page }) => {
+  await page.goto('/#red=10.0.0.0/24&s=50:Aula')
+  await expect(tabla(page)).toContainText('Aula')
+
+  await page.evaluate(() => {
+    window.location.hash = '#red=10.0.0.0/24&s=5:Otra'
+  })
+  await expect(tabla(page)).toContainText('Otra')
+  await expect(page.getByText('Se abrió otro ejercicio desde la dirección de la página.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Volver al anterior' }).click()
+  await expect(tabla(page)).toContainText('Aula')
+  await expect(page.getByText('Se abrió otro ejercicio')).toHaveCount(0)
+  await expect(page).toHaveURL(/#red=10\.0\.0\.0\/24&s=50:Aula$/)
+  // El botón desaparece al volver: el teclado sigue en los resultados y no salta al principio.
+  expect(await page.evaluate(() => document.activeElement?.closest('.resultados') !== null)).toBe(true)
+})

@@ -20,7 +20,8 @@ export default function App() {
   const { t } = useIdioma()
   const idFormulario = useId()
   const resultados = useRef<HTMLDivElement>(null)
-  // "Actualizar plan" está en los resultados y desaparece al calcular: el foco tiene que quedar ahí, no en el principio.
+  // "Actualizar plan" y "Volver al anterior" están en los resultados y desaparecen al usarlos: el foco tiene que
+  // quedar ahí, no en el principio de la página.
   const enfocarResultados = useRef(false)
   const [sesion, despachar] = useReducer(reducir, null, () => sesionInicial(window.location.hash, t.ejemplo))
   const [resaltada, setResaltada] = useState<number | null>(null)
@@ -55,6 +56,11 @@ export default function App() {
     resultados.current?.focus({ preventScroll: true })
   }, [sesion.calculado])
 
+  const volver = () => {
+    enfocarResultados.current = true
+    despachar({ tipo: 'volver' })
+  }
+
   const calcular = (ejercicio: Ejercicio) => {
     enfocarResultados.current = resultados.current?.contains(document.activeElement) ?? false
     despachar({ tipo: 'calcular', ejercicio })
@@ -75,13 +81,21 @@ export default function App() {
         <FormularioVlsm
           key={sesion.numero}
           id={idFormulario}
-          inicial={sesion.calculado}
+          inicial={sesion.borrador}
           esEjemplo={sesion.calculado === sesion.ejemplo}
           onCambiar={(ejercicio) => despachar({ tipo: 'escribir', ejercicio })}
           onCalcular={calcular}
         />
         <div className="resultados" ref={resultados} tabIndex={-1}>
           {sesion.linkDanado && <MensajeError texto={t.resultados.linkDanado} />}
+          {sesion.anterior && (
+            <div className="aviso otro-ejercicio">
+              <p>{t.resultados.otroEjercicio}</p>
+              <button type="button" className="boton-borde" onClick={volver}>
+                {t.resultados.volverAlAnterior}
+              </button>
+            </div>
+          )}
           <div className={vieja ? 'aviso' : 'solo-lectores'}>
             <p role="status">
               {vieja ? t.resultados.viejo : plan && t.resultados.listo(plan.subredes.length, plan.porcentaje_uso)}
