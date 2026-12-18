@@ -25,7 +25,8 @@ _TIPOS = {
     "lo": "Loopback",
     "vlan": "Vlan",
 }
-_PATRON = re.compile(r"([A-Za-z-]+) ?(\d{1,4}(?:/\d{1,4}){0,2})")
+# re.ASCII: sin él, \d también acepta dígitos de otros alfabetos, que no pueden ir en la configuración.
+_PATRON = re.compile(r"([A-Za-z-]+) ?(\d{1,4}(?:/\d{1,4}){0,2})", re.ASCII)
 
 FISICAS = frozenset({"GigabitEthernet", "FastEthernet", "TenGigabitEthernet", "Ethernet", "Port-channel"})
 
@@ -38,7 +39,7 @@ def normalizar_interfaz(texto: str) -> str:
     return tipo + coincidencia.group(2)
 
 
-_NUMERO_DE_SUBINTERFAZ = re.compile(r"[1-9]\d{0,9}")
+_NUMERO_DE_SUBINTERFAZ = re.compile(r"[1-9]\d{0,9}", re.ASCII)
 _SUBINTERFAZ_MAXIMA = 4_294_967_295
 
 
