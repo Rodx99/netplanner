@@ -8,13 +8,17 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
-from netplanner.dominio.interfaces import normalizar_interfaz
+from netplanner.dominio.interfaces import normalizar_interfaz, normalizar_subinterfaz
 
 NombreIos = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$")]
 Descripcion = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9 _.,:()/+-]{0,79}$")]
 Dominio = Annotated[str, StringConstraints(max_length=63, pattern=r"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$")]
 Direccion = Annotated[str, StringConstraints(max_length=50)]
 Interfaz = Annotated[str, StringConstraints(max_length=40), AfterValidator(normalizar_interfaz)]
+# Las LAN de router-on-a-stick son subinterfaces: ahí van passive-interface y las ACL.
+InterfazOSubinterfaz = Annotated[
+    str, StringConstraints(max_length=50), AfterValidator(normalizar_subinterfaz)
+]
 VlanId = Annotated[int, Field(ge=1, le=4094)]
 
 
@@ -185,7 +189,7 @@ class ConfigOspf(Modelo):
     proceso: int = Field(default=1, ge=1, le=65535)
     router_id: Direccion
     redes: list[RedOspf] = Field(min_length=1, max_length=128)
-    pasivas: list[Interfaz] = Field(default=[], max_length=64)
+    pasivas: list[InterfazOSubinterfaz] = Field(default=[], max_length=64)
     ancho_banda_referencia: int | None = Field(
         default=None, ge=1, le=4_294_967, description="En Mbps. Úsalo si hay enlaces de 1 Gbps o más."
     )
@@ -208,7 +212,7 @@ class ReglaAcl(Modelo):
 
 
 class AplicarAcl(Modelo):
-    interfaz: Interfaz
+    interfaz: InterfazOSubinterfaz
     direccion: Literal["in", "out"]
 
 

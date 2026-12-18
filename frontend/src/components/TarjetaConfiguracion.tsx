@@ -2,10 +2,14 @@ import { useId, useState } from 'react'
 import { intentar, type Fallo } from '../dominio/errores'
 import type { SubredAsignada } from '../dominio/vlsm'
 import { useIdioma } from '../i18n/contexto'
-import { configurar, enlacesDe, filasVlan, type OpcionesConfig } from '../ios/configuracion'
+import { configurarAcl, OPCIONES_ACL_INICIALES } from '../ios/acl'
+import { configurar, enlacesDe, filasVlan, subinterfacesLan, type OpcionesConfig } from '../ios/configuracion'
+import { configurarOspf, OPCIONES_OSPF_INICIALES } from '../ios/ospf'
 import { colorDeSubred } from '../lib/colores'
 import { LARGO_OPCION } from '../lib/enlace'
 import { BloqueDeConfiguracion, type Equipo } from './BloqueDeConfiguracion'
+import { PestanaAcl } from './PestanaAcl'
+import { PestanaOspf } from './PestanaOspf'
 import { SelectorInterfaz } from './SelectorInterfaz'
 
 const ROUTERS = [
@@ -29,10 +33,18 @@ export function TarjetaConfiguracion({ subredes, opciones, onCambiar }: Props) {
   const textos = t.configuracion
   const idError = useId()
   const idDns = useId()
+  const idErrorOspf = useId()
+  const idErrorAcl = useId()
   const [equipo, setEquipo] = useState<Equipo>('router')
+  // OSPF y la ACL no viajan en el link: viven mientras se ve este ejercicio.
+  const [opcionesOspf, setOpcionesOspf] = useState(OPCIONES_OSPF_INICIALES)
+  const [opcionesAcl, setOpcionesAcl] = useState(OPCIONES_ACL_INICIALES)
   const filas = filasVlan(subredes, opciones.vlans)
   const enlaces = enlacesDe(subredes)
   const { valor: configuracion, fallo } = intentar(() => configurar(subredes, opciones, textos.comentario))
+  const ospf = intentar(() => configurarOspf(subredes, opciones, opcionesOspf, textos.comentario))
+  const acl = intentar(() => configurarAcl(subredes, opcionesAcl, textos.comentario))
+  const interfacesLan = configuracion ? subinterfacesLan(subredes, opciones) : []
   /** Lo que necesita un campo para señalarse como el culpable del error. */
   const senalar = (esSuyo: boolean) =>
     esSuyo ? { 'aria-invalid': true, 'aria-describedby': idError } : { 'aria-invalid': false }
@@ -130,7 +142,53 @@ export function TarjetaConfiguracion({ subredes, opciones, onCambiar }: Props) {
             )}
           </div>
           {configuracion && (
-            <BloqueDeConfiguracion configuracion={configuracion} equipo={equipo} onElegir={setEquipo} />
+            <BloqueDeConfiguracion
+              equipo={equipo}
+              onElegir={setEquipo}
+              paneles={{
+                router: { bloque: configuracion.router },
+                switch: { bloque: configuracion.switch },
+                ospf: {
+                  bloque: ospf.valor,
+                  controles: (
+                    <PestanaOspf
+                      opciones={opcionesOspf}
+                      onCambiar={setOpcionesOspf}
+                      fallo={ospf.fallo}
+                      idError={idErrorOspf}
+                    />
+                  ),
+                  aviso: ospf.fallo && (
+                    <p id={idErrorOspf} className="error">
+                      {t.fallo(ospf.fallo)}
+                    </p>
+                  ),
+                },
+                acl: {
+                  bloque: acl.valor,
+                  controles: (
+                    <PestanaAcl
+                      subredes={subredes}
+                      interfaces={interfacesLan}
+                      opciones={opcionesAcl}
+                      onCambiar={setOpcionesAcl}
+                      fallo={acl.fallo}
+                      idError={idErrorAcl}
+                    />
+                  ),
+                  aviso:
+                    acl.fallo?.codigo === 'acl-sin-reglas' ? (
+                      <p className="ayuda">{textos.acl.vacia}</p>
+                    ) : (
+                      acl.fallo && (
+                        <p id={idErrorAcl} className="error">
+                          {t.fallo(acl.fallo)}
+                        </p>
+                      )
+                    ),
+                },
+              }}
+            />
           )}
         </>
       )}

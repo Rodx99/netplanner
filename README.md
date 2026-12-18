@@ -20,6 +20,10 @@ no server. The page is available in English and Spanish. Try it live: <https://r
   switch (VLAN y puerto troncal). Se eligen los números de VLAN, las interfaces y el DNS. Si el switch es un 3560
   u otro que también admite ISL, una casilla agrega `switchport trunk encapsulation dot1q`, que esos equipos piden
   antes de aceptar el modo troncal.
+- **OSPF y ACL:** dos pestañas más en la configuración. OSPF anuncia todas las subredes del plan en el área 0, con
+  router-id, proceso, las subinterfaces LAN como pasivas y la ruta por defecto si se pide. La ACL, estándar o
+  extendida, se arma regla por regla con origen y destino elegidos del plan, any o escritos, y se aplica en la
+  interfaz que se elija. Avisa las reglas que nunca se evalúan porque una anterior ya decide ese tráfico.
 - **Consejos:** avisa, por ejemplo, si una subred queda llena y el router le quita lugar a un equipo.
 - **Modo práctica:** oculta las respuestas y deja escribir la red, el primer y el último host y el broadcast de cada
   subred. "Comprobar" marca cada dato bien o mal (acepta el prefijo o la máscara y espacios de más), "Ver respuestas"
@@ -32,7 +36,7 @@ no server. The page is available in English and Spanish. Try it live: <https://r
 ![Modo práctica: cada subred con sus cuatro campos y la corrección](docs/practica.png)
 
 El repositorio incluye además una **API REST en Python** para usar los mismos cálculos desde otros programas. Suma
-IPv6, detección de redes solapadas, OSPF y ACL.
+IPv6 y la detección de redes solapadas.
 
 ## Tecnologías
 
@@ -137,16 +141,16 @@ hace falta si otra web llama a la API. Para cambiarla, copia `.env.example` a `.
 ## Pruebas
 
 ```bash
-uv run pytest --cov      # 120 pruebas (las 2 de Batfish se saltan), cobertura mínima exigida: 90 %
+uv run pytest --cov      # 139 pruebas (las 2 de Batfish se saltan), cobertura mínima exigida: 90 %
 uv run ruff check src tests
 uv run mypy src tests
 
 cd frontend
-npm run test:coverage    # 286 pruebas, cobertura mínima exigida: 80 %
+npm run test:coverage    # 453 pruebas, cobertura mínima exigida: 80 %
 npm run typecheck
 npm run lint
 npx playwright install chromium
-npm run test:e2e         # 18 pruebas en un navegador real, en tamaño celular y computadora
+npm run test:e2e         # 22 pruebas en un navegador real, en tamaño celular y computadora
 ```
 
 Con `BASE_URL`, las pruebas de navegador usan una copia ya levantada en vez de compilar la página. Por
@@ -164,7 +168,8 @@ BATFISH_HOST=localhost uv run --group batfish pytest -m batfish -v
 
 - **Paridad:** `tests/paridad` inventa 500 ejercicios, los resuelve con el código de la página y con la API, y
   exige que den el mismo plan, el mismo motivo y las mismas cifras cuando el plan no se puede armar, y el mismo
-  texto de configuración. Las opciones que una rechaza también tiene que rechazarlas la otra. Necesita Node.js.
+  texto de configuración. Lo mismo con 500 OSPF y 500 ACL al azar: el mismo texto y los mismos avisos. Las
+  opciones que una rechaza también tiene que rechazarlas la otra. Necesita Node.js.
 - **Batfish:** `tests/ios_batfish` arma la configuración del router y del switch de 50 ejercicios al azar,
   OSPF y ACL de otros 20 y los ejemplos de la documentación, y exige que Batfish lea cada archivo sin líneas
   desconocidas. Hay una sola excepción, anotada con su motivo: `encapsulation dot1Q N native`, que IOS y
@@ -232,7 +237,8 @@ De la interfaz y el despliegue:
 ## Próximos pasos
 
 - Validar las configuraciones generadas en Packet Tracer.
-- Llevar a la página IPv6, OSPF y ACL, que hoy solo están en la API.
+- Llevar a la página las subredes IPv6, que hoy solo están en la API.
+- Que OSPF y la ACL viajen en el link, como el resto del ejercicio: hoy se arman de nuevo al abrirlo.
 - Más generadores: rutas estáticas, seguridad de puertos y SLAAC/DHCPv6.
 
 ## Autor

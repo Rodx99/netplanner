@@ -14,6 +14,28 @@ export type Fallo =
   | { codigo: 'vlan-invalida'; nombre: string }
   | { codigo: 'vlan-reservada'; nombre: string; id: number }
   | { codigo: 'vlan-repetida'; nombre: string; otra: string; id: number }
+  | { codigo: 'router-id-invalido'; texto: string }
+  | { codigo: 'router-id-cero' }
+  | { codigo: 'ospf-proceso-invalido' }
+  | { codigo: 'pasiva-invalida'; texto: string }
+  | { codigo: 'pasiva-repetida'; interfaz: string }
+  | { codigo: 'redes-solapadas'; una: string; otra: string }
+  | { codigo: 'acl-nombre-invalido'; texto: string }
+  | { codigo: 'acl-sin-reglas' }
+  | { codigo: 'acl-puerto-invalido'; regla: number }
+  | { codigo: 'acl-comentario-invalido'; regla: number }
+  | { codigo: 'acl-interfaz-invalida'; texto: string }
+  | { codigo: 'acl-numero-fuera-de-rango'; tipo: TipoAcl }
+  | { codigo: 'acl-direccion-invalida'; regla: number; texto: string }
+  | { codigo: 'acl-bits-de-host'; regla: number; texto: string; red: string }
+  | { codigo: 'acl-estandar-solo-origen'; regla: number }
+  | { codigo: 'acl-sin-destino'; regla: number }
+  | { codigo: 'acl-hasta-sin-puerto'; regla: number }
+  | { codigo: 'acl-puerto-sin-tcp-udp'; regla: number }
+  | { codigo: 'acl-puertos-invertidos'; regla: number; desde: number; hasta: number }
+
+/** Una ACL estándar filtra solo por origen; una extendida, por protocolo, origen, destino y puerto. */
+export type TipoAcl = 'estandar' | 'extendida'
 
 /** `router` es la interfaz con las subinterfaces y `troncal`, el puerto del switch que va hacia ella. */
 export type CampoInterfaz = 'router' | 'troncal'

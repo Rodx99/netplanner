@@ -194,3 +194,29 @@ test('se practica en el celular', async ({ page }) => {
   await expect(page.getByText('4 de 4 bien')).toBeVisible()
   expect(await sobraDelDocumento(page)).toBeLessThanOrEqual(0)
 })
+
+test('se copia OSPF y se arma una ACL en el celular sin que nada se salga', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/#red=192.168.10.0/24&s=100:Laboratorio de redes&s=50:Ventas&s=2:R1-R2')
+
+  await page.getByRole('tab', { name: 'OSPF' }).click()
+  await page.getByRole('button', { name: 'Copiar' }).click()
+  await expect(page.getByRole('button', { name: 'Copiado' })).toBeVisible()
+  const ospf = await portapapeles(page)
+  expect(ospf).toContain('router ospf 1\n router-id 1.1.1.1\n network 192.168.10.0 0.0.0.127 area 0\n')
+  expect(ospf).toContain(' network 192.168.10.192 0.0.0.3 area 0\n passive-interface GigabitEthernet0/0/0.10\n')
+  expect(await sobraDelDocumento(page)).toBeLessThanOrEqual(0)
+
+  await page.getByRole('tab', { name: 'ACL' }).click()
+  await page.getByRole('button', { name: 'Agregar regla' }).click()
+  await page.getByLabel('Protocolo de la regla 1').selectOption('tcp')
+  await page.getByLabel('Destino de la regla 1').selectOption({ label: 'Escribir…' })
+  await page.getByLabel('Dirección de destino de la regla 1').fill('10.0.0.5')
+  await page.getByLabel('Puerto de la regla 1').fill('443')
+  await page.getByLabel('Aplicar en la interfaz (opcional)').fill('g0/0/0.10')
+
+  await expect(page.getByLabel('Configuración de la ACL')).toContainText(
+    'permit tcp 192.168.10.0 0.0.0.127 host 10.0.0.5 eq 443',
+  )
+  expect(await sobraDelDocumento(page)).toBeLessThanOrEqual(0)
+})

@@ -231,3 +231,97 @@ pre {
   gap: 4px 24px;
   font-size: 0.8125rem;
 }
+
+/* ---------- Pestañas OSPF y ACL ---------- */
+
+.panel-equipo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* Una sola columna que no pasa del ancho del panel: los textos largos de las opciones no la estiran. */
+.controles-equipo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.controles-equipo > .boton-borde {
+  justify-self: start;
+}
+
+.opciones-acl {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+
+.casillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.reglas-acl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.regla-acl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+}
+
+.cabeza-regla {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.numero-regla {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.regla-acl .quitar {
+  min-width: 0;
+  width: var(--control);
+  padding: 0;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+/* Acción, protocolo, origen, destino y puerto: se parten en varias filas si no entran.
+   Origen y destino llevan el nombre y la red de la subred, así que piden más lugar. */
+.campos-regla {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campos-regla select,
+.campos-regla input {
+  flex: 1 1 8rem;
+  width: auto;
+}
+
+.campos-regla .accion {
+  flex-basis: 9rem;
+}
+
+.campos-regla .extremo {
+  flex: 2 1 16rem;
+}
+
+.campos-regla input.puerto {
+  flex: 0 1 6rem;
+}

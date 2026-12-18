@@ -1,5 +1,5 @@
 /** Del plan VLSM a la configuración del router y del switch, con los consejos que le corresponden. */
-import { ErrorDeDominio, type CampoInterfaz } from '../dominio/errores.ts'
+import { ErrorDeDominio, type CampoInterfaz, type TipoAcl } from '../dominio/errores.ts'
 import { admiteTroncal, normalizarInterfaz } from '../dominio/interfaces.ts'
 import { parsearDireccion } from '../dominio/ipv4.ts'
 import type { SubredAsignada } from '../dominio/vlsm.ts'
@@ -47,6 +47,13 @@ export type Consejo =
   | { codigo: 'isl' }
   | { codigo: 'dot1q' }
   | { codigo: 'vlan-extendida' }
+  | { codigo: 'ospf-varias-areas'; areas: number[] }
+  | { codigo: 'ospf-area-no-cero' }
+  | { codigo: 'ospf-ancho-de-banda' }
+  | { codigo: 'ospf-sin-pasivas' }
+  | { codigo: 'acl-regla-tapada'; regla: number; por: number }
+  | { codigo: 'acl-solo-deny' }
+  | { codigo: 'acl-ubicacion'; tipo: TipoAcl }
 
 export interface Bloque {
   texto: string
@@ -138,6 +145,14 @@ export function configurar(
       ],
     },
   }
+}
+
+/** Las subinterfaces del router que dan a cada LAN, con el número de VLAN que les toca. */
+export function subinterfacesLan(subredes: readonly SubredAsignada[], opciones: OpcionesConfig): string[] {
+  const filas = filasVlan(subredes, opciones.vlans)
+  if (filas.length === 0) return []
+  const router = leerInterfaz('router', opciones.router)
+  return leerVlans(filas).map((id) => `${router}.${id}`)
 }
 
 function esEnlace(subred: SubredAsignada): boolean {
