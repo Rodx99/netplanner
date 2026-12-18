@@ -138,6 +138,10 @@ def test_swagger_disponible() -> None:
     assert "/api/v1/vlsm" in api.get("/openapi.json").json()["paths"]
 
 
+def test_swagger_firma_con_el_usuario_de_github() -> None:
+    assert api.get("/openapi.json").json()["info"]["contact"] == {"name": "Rodx99"}
+
+
 def test_los_ejemplos_de_la_documentacion_funcionan() -> None:
     esquema = api.get("/openapi.json").json()
     probados = 0

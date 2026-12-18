@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "API de diseño de redes: subnetting IPv4/IPv6, VLSM y generación de configuraciones Cisco IOS."
 readme = "README.md"
 license = "MIT"
-authors = [{ name = "Rodrigo Robles" }]
+authors = [{ name = "Rodx99" }]
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.0",

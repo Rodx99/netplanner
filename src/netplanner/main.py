@@ -29,7 +29,7 @@ def crear_app() -> FastAPI:
         title="NetPlanner",
         version=__version__,
         description=_DESCRIPCION,
-        contact={"name": "Rodrigo Robles"},
+        contact={"name": "Rodx99"},
         license_info={"name": "MIT"},
     )
     registrar_manejadores(app)
