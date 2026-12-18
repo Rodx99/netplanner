@@ -24,6 +24,27 @@ DNS_MALOS = ["8.8.8", "256.1.1.1"]
 PASIVAS = ["g0/0/0.10", "Gi0/0/0.20", "fa0/1.30", "g0/0/0.4094", "g0/1", "s0/1/0", " g0/0/0.40 "]
 PASIVAS_MALAS = ["g0/0/0.0", "x0/1", "g0/0/0.", "g0/0/0.10.5", "g0/0/0.4294967296"]
 ROUTER_IDS_MALOS = ["0.0.0.0", "1.1.1", "256.1.1.1", "01.1.1.1", "", "1.1.1.1.1"]
+# Pocas redes, unas dentro de otras, para que haya reglas tapadas seguido.
+DIRECCIONES_ACL = [
+    "any",
+    "ANY",
+    " any ",
+    "10.0.0.0/8",
+    "10.1.0.0/16",
+    "10.1.2.0/24",
+    "10.1.2.3",
+    "10.1.2.3/32",
+    "0.0.0.0/0",
+    "10.0.0.0/255.0.0.0",
+    "10.1.0.0/0.0.255.255",
+    "192.168.0.0/16",
+    "192.168.10.0/24",
+]
+DIRECCIONES_ACL_MALAS = ["10.0.0", "10.0.0.0/33", "10.1.2.3/24", "", "10.0.0.0/255.0.255.0"]
+NOMBRES_ACL = ["WEB", "Bloqueo_TI", "acl.1", "A"]
+NOMBRES_ACL_MALOS = ["", "con espacio", "Ñandú", "-WEB", "x" * 33]
+COMENTARIOS_ACL = ["Ventas al servidor web", "Bloquea TI", "Regla 1 (prueba)", "a"]
+COMENTARIOS_ACL_MALOS = ["", "Ñandú", "tiene\nsalto", " empieza con espacio"]
 
 # Líneas de una sesión de consola: un archivo de configuración no las tiene.
 LINEAS_DE_CONSOLA = {"enable", "configure terminal", "end"}
@@ -120,6 +141,52 @@ def ospf_al_azar(azar: Random) -> Caso:
     }
 
 
+def _direccion_acl(azar: Random) -> str:
+    return azar.choice(DIRECCIONES_ACL_MALAS if azar.random() < 0.015 else DIRECCIONES_ACL)
+
+
+def _regla_acl(azar: Random, tipo: str) -> dict[str, Any]:
+    """Una regla con sus campos coherentes casi siempre, y a veces con uno que no corresponde."""
+    regla: dict[str, Any] = {
+        "accion": azar.choice(["permit", "deny"]),
+        "protocolo": None,
+        "origen": _direccion_acl(azar),
+        "destino": None,
+        "puerto": None,
+        "puertoHasta": None,
+        "comentario": None,
+    }
+    if tipo == "extendida" or azar.random() < 0.01:
+        regla["protocolo"] = azar.choice([None, "ip", "tcp", "udp", "icmp"])
+        regla["destino"] = None if azar.random() < 0.04 else _direccion_acl(azar)
+        if (regla["protocolo"] in ("tcp", "udp") and azar.random() < 0.6) or azar.random() < 0.03:
+            regla["puerto"] = azar.choice([20, 22, 53, 80, 443])
+            if azar.random() < 0.3:
+                regla["puertoHasta"] = regla["puerto"] + azar.randint(-5, 100)
+        elif azar.random() < 0.02:
+            regla["puertoHasta"] = 80
+    if azar.random() < 0.3:
+        regla["comentario"] = azar.choice(COMENTARIOS_ACL_MALOS if azar.random() < 0.1 else COMENTARIOS_ACL)
+    return regla
+
+
+def acl_al_azar(azar: Random) -> Caso:
+    """Una ACL como la que arma la página, con datos que no corresponden de vez en cuando."""
+    tipo = azar.choice(["estandar", "extendida"])
+    validos = {"estandar": [(1, 99), (1300, 1999)], "extendida": [(100, 199), (2000, 2699)]}[tipo]
+    nombre = azar.choice(NOMBRES_ACL) if azar.random() < 0.5 else str(azar.randint(*azar.choice(validos)))
+    if azar.random() < 0.1:
+        nombre = str(azar.choice([1, 99, 100, 199, 1300, 1999, 2000, 2699, 2700, azar.randint(1, 3000)]))
+    if azar.random() < 0.04:
+        nombre = azar.choice(NOMBRES_ACL_MALOS)
+    reglas = [_regla_acl(azar, tipo) for _ in range(0 if azar.random() < 0.02 else azar.randint(1, 6))]
+    aplicar = None
+    if azar.random() < 0.5:
+        interfaz = azar.choice(PASIVAS_MALAS if azar.random() < 0.05 else PASIVAS)
+        aplicar = {"interfaz": interfaz, "direccion": azar.choice(["in", "out"])}
+    return {"tipo": "acl", "acl": {"tipo": tipo, "nombre": nombre, "reglas": reglas, "aplicar": aplicar}}
+
+
 # ---------- La configuración de esta API ----------
 
 
@@ -194,6 +261,31 @@ def generar_ospf_del_caso(caso: Caso) -> ConfigGenerada | None:
                     "ancho_banda_referencia": o["anchoBandaReferencia"],
                     "ruta_por_defecto": o["rutaPorDefecto"],
                 }
+            )
+        )
+    except (ErrorDeDominio, ValidationError):
+        return None
+
+
+def generar_acl_del_caso(caso: Caso) -> ConfigGenerada | None:
+    """La ACL que genera la API para el caso; None si la rechaza."""
+    a = caso["acl"]
+    reglas = [
+        {
+            "accion": r["accion"],
+            "protocolo": r["protocolo"],
+            "origen": r["origen"],
+            "destino": r["destino"],
+            "puerto": r["puerto"],
+            "puerto_hasta": r["puertoHasta"],
+            "comentario": r["comentario"],
+        }
+        for r in a["reglas"]
+    ]
+    try:
+        return gen.generar_acl(
+            m.ConfigAcl.model_validate(
+                {"tipo": a["tipo"], "nombre": a["nombre"], "reglas": reglas, "aplicar": a["aplicar"]}
             )
         )
     except (ErrorDeDominio, ValidationError):

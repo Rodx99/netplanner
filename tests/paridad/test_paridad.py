@@ -23,7 +23,9 @@ from netplanner.dominio.vlsm import SubredAsignada
 from netplanner.ios.render import ConfigGenerada
 from tests.casos import (
     Caso,
+    acl_al_azar,
     caso_al_azar,
+    generar_acl_del_caso,
     generar_configs,
     generar_ospf_del_caso,
     ospf_al_azar,
@@ -161,3 +163,43 @@ def test_ospf_igual_que_la_api() -> None:
         assert obtenido == referencia, caso
         generados += esperado is not None
     assert generados > CASOS * 0.6
+
+
+def _avisos_de_la_acl(config: ConfigGenerada) -> list[tuple[Any, ...]]:
+    """Los avisos de la API como los consejos de la página: código y datos, en el mismo orden."""
+    avisos: list[tuple[Any, ...]] = []
+    for texto in config.advertencias:
+        if tapada := re.search(r"La regla (\d+) nunca se evalúa: la regla (\d+)", texto):
+            avisos.append(("acl-regla-tapada", int(tapada[1]), int(tapada[2])))
+        elif "deny implícito" in texto:
+            avisos.append(("acl-solo-deny",))
+        elif texto.startswith("Recomendación"):
+            avisos.append(("acl-ubicacion", "estandar" if "cerca del destino" in texto else "extendida"))
+        else:
+            raise AssertionError(texto)
+    return avisos
+
+
+def _consejos_de_la_acl(bloque: dict[str, Any]) -> list[tuple[Any, ...]]:
+    return [(c["codigo"], *(c[k] for k in ("regla", "por", "tipo") if k in c)) for c in bloque["consejos"]]
+
+
+@pytest.mark.skipif(NODE is None, reason="hace falta Node.js 22.18 o superior")
+def test_acl_igual_que_la_api() -> None:
+    azar = Random(SEMILLA + 2)  # noqa: S311 - datos de prueba, no secretos
+    casos = [acl_al_azar(azar) for _ in range(CASOS)]
+
+    resultados = _de_la_pagina(casos)
+
+    generadas = tapadas = 0
+    for caso, resultado in zip(casos, resultados, strict=True):
+        esperado = generar_acl_del_caso(caso)
+        bloque = resultado["config"]
+        obtenido = "rechazada" if "fallo" in bloque else (bloque["texto"], _consejos_de_la_acl(bloque))
+        referencia = "rechazada" if esperado is None else (_pegable(esperado), _avisos_de_la_acl(esperado))
+        assert obtenido == referencia, caso
+        generadas += esperado is not None
+        tapadas += esperado is not None and any("nunca se evalúa" in a for a in esperado.advertencias)
+    # Que haya de todo: listas que salen y reglas tapadas que avisar.
+    assert generadas > CASOS * 0.5
+    assert tapadas > CASOS * 0.1

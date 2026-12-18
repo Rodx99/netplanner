@@ -230,6 +230,40 @@ export const es = {
         return `La interfaz pasiva ${f.interfaz} está repetida.`
       case 'redes-solapadas':
         return `Las redes ${f.una} y ${f.otra} se solapan.`
+      case 'acl-nombre-invalido':
+        return f.texto
+          ? `«${f.texto}» no sirve como nombre de ACL. Usa una palabra sin tildes ni espacios, de hasta 32 caracteres, o un número.`
+          : 'Escribe el nombre o el número de la ACL.'
+      case 'acl-sin-reglas':
+        return 'Agrega al menos una regla.'
+      case 'acl-puerto-invalido':
+        return `Regla ${f.regla}: el puerto va de 1 a 65535.`
+      case 'acl-comentario-invalido':
+        return `Regla ${f.regla}: el comentario solo puede tener letras sin tildes, números, espacios y . , : ( ) / + - _`
+      case 'acl-interfaz-invalida':
+        return f.texto
+          ? `«${f.texto}» no es una interfaz de Cisco. Escríbela como g0/0/0 o g0/0/0.10.`
+          : 'Escribe la interfaz donde se aplica la ACL, por ejemplo g0/0/0.10.'
+      case 'acl-numero-fuera-de-rango':
+        return f.tipo === 'estandar'
+          ? 'Una ACL estándar numerada usa los números 1-99 o 1300-1999.'
+          : 'Una ACL extendida numerada usa los números 100-199 o 2000-2699.'
+      case 'acl-direccion-invalida':
+        return f.texto
+          ? `Regla ${f.regla}: «${f.texto}» no es una dirección. Escribe any, una IP como 10.0.0.5 o una red como 192.168.10.0/24.`
+          : `Regla ${f.regla}: falta la dirección. Escribe any, una IP como 10.0.0.5 o una red como 192.168.10.0/24.`
+      case 'acl-bits-de-host':
+        return `Regla ${f.regla}: «${f.texto}» no es una dirección de red. ¿Quisiste decir ${f.red}?`
+      case 'acl-estandar-solo-origen':
+        return `Regla ${f.regla}: una ACL estándar solo filtra por origen. Para filtrar por destino, protocolo o puerto, usa una extendida.`
+      case 'acl-sin-destino':
+        return `Regla ${f.regla}: una ACL extendida necesita destino.`
+      case 'acl-hasta-sin-puerto':
+        return `Regla ${f.regla}: el final del rango necesita el puerto de inicio.`
+      case 'acl-puerto-sin-tcp-udp':
+        return `Regla ${f.regla}: solo tcp y udp filtran por puerto.`
+      case 'acl-puertos-invertidos':
+        return `Regla ${f.regla}: el rango de puertos ${f.desde}-${f.hasta} está al revés.`
     }
   },
 
@@ -259,6 +293,14 @@ export const es = {
         return 'Configura el mismo «auto-cost reference-bandwidth» en todos los routers OSPF, o las métricas no serán coherentes.'
       case 'ospf-sin-pasivas':
         return `Sin interfaces pasivas, el router también manda mensajes de OSPF a las LAN, donde no hay otro router que los escuche. Marca «${CASILLA_PASIVAS}» para evitarlo.`
+      case 'acl-regla-tapada':
+        return `La regla ${c.regla} nunca se evalúa: la regla ${c.por} ya decide ese tráfico. Muévela más arriba o bórrala.`
+      case 'acl-solo-deny':
+        return 'Todas las reglas son deny: por el deny implícito del final, la ACL bloquea todo el tráfico. Agrega un permit al final si quieres dejar pasar el resto.'
+      case 'acl-ubicacion':
+        return c.tipo === 'estandar'
+          ? 'Aplica las ACL estándar lo más cerca posible del destino: solo miran el origen y, cerca del origen, bloquearían más de lo que quieres.'
+          : 'Aplica las ACL extendidas lo más cerca posible del origen, para descartar el tráfico antes de que cruce la red.'
     }
   },
 }

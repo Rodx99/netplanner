@@ -1,5 +1,5 @@
 /** Del plan VLSM a la configuración del router y del switch, con los consejos que le corresponden. */
-import { ErrorDeDominio, type CampoInterfaz } from '../dominio/errores.ts'
+import { ErrorDeDominio, type CampoInterfaz, type TipoAcl } from '../dominio/errores.ts'
 import { admiteTroncal, normalizarInterfaz } from '../dominio/interfaces.ts'
 import { parsearDireccion } from '../dominio/ipv4.ts'
 import type { SubredAsignada } from '../dominio/vlsm.ts'
@@ -51,6 +51,9 @@ export type Consejo =
   | { codigo: 'ospf-area-no-cero' }
   | { codigo: 'ospf-ancho-de-banda' }
   | { codigo: 'ospf-sin-pasivas' }
+  | { codigo: 'acl-regla-tapada'; regla: number; por: number }
+  | { codigo: 'acl-solo-deny' }
+  | { codigo: 'acl-ubicacion'; tipo: TipoAcl }
 
 export interface Bloque {
   texto: string
