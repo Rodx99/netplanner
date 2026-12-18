@@ -53,7 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       batfish:
-        image: batfish/batfish
+        # Batfish 2026.08.27.3685, fija: una versión nueva se prueba antes de cambiarla.
+        image: batfish/batfish@sha256:7909378197c5a3974f2e8180af58cef0ca17b74d1cd9ba39f2d1fddb64737e55
         ports:
           - 9996:9996
     steps:

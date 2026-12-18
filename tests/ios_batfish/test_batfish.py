@@ -1,9 +1,9 @@
 """La configuración que genera la API se lee sin líneas desconocidas, como la leería un equipo Cisco.
 
 Batfish (https://batfish.org) analiza archivos de configuración con la misma gramática que el equipo y
-marca cada línea que no reconoce. Necesita su servicio corriendo; sin BATFISH_HOST, estas pruebas se saltan:
+marca cada línea que no reconoce. Necesita su servicio corriendo, en la versión fija que indica la sección
+"Pruebas" del README; sin BATFISH_HOST, estas pruebas se saltan:
 
-    docker run -d --name batfish -p 127.0.0.1:9996:9996 batfish/batfish
     BATFISH_HOST=localhost uv run --group batfish pytest -m batfish -v
 
 Se valida la salida de Python: la paridad (tests/paridad) ya garantiza que la página da el mismo texto.

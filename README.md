@@ -140,10 +140,12 @@ npm run test:e2e         # 18 pruebas en un navegador real, en tamaño celular y
 ```
 
 La configuración generada también se lee con [Batfish](https://batfish.org), que usa la gramática de los
-equipos Cisco y marca cada línea que no reconoce. Necesita Docker:
+equipos Cisco y marca cada línea que no reconoce. Necesita Docker; la versión de Batfish (2026.08.27.3685)
+queda fija, igual que en CI:
 
 ```bash
-docker run -d --name batfish -p 127.0.0.1:9996:9996 batfish/batfish
+docker run -d --name batfish -p 127.0.0.1:9996:9996 \
+  batfish/batfish@sha256:7909378197c5a3974f2e8180af58cef0ca17b74d1cd9ba39f2d1fddb64737e55
 BATFISH_HOST=localhost uv run --group batfish pytest -m batfish -v
 ```
 
