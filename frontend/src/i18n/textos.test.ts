@@ -56,6 +56,7 @@ const CONSEJOS: Consejo[] = [
   { codigo: 'puertos-de-acceso', vlan: 10, nombre: 'DATO' },
   { codigo: 'nativa-uno' },
   { codigo: 'isl' },
+  { codigo: 'dot1q' },
   { codigo: 'vlan-extendida' },
 ]
 
@@ -66,6 +67,11 @@ describe.each([['español', es], ['inglés', en]])('mensajes en %s', (_, t) => {
     expect(texto).toMatch(/\.$/)
     expect(texto).not.toMatch(/undefined|null|NaN/)
     if (Object.values(fallo).includes('DATO')) expect(texto).toContain('DATO')
+  })
+
+  it('los consejos de la casilla del 3560 la nombran con el mismo texto que la casilla', () => {
+    expect(t.consejo({ codigo: 'isl' })).toContain(t.configuracion.dot1q)
+    expect(t.consejo({ codigo: 'dot1q' })).toContain(t.configuracion.dot1q)
   })
 
   it.each(CONSEJOS)('el consejo $codigo se entiende', (consejo) => {

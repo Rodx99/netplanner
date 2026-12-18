@@ -71,6 +71,22 @@ def test_vlan_compacta_rangos_y_avisa_si_la_nativa_es_1() -> None:
     assert any("nativa" in a for a in config.advertencias)
 
 
+def test_troncal_con_dot1q_va_antes_del_modo_troncal() -> None:
+    troncal = {"interfaz": "g0/1", "nativa": 99, "encapsulacion_dot1q": True}
+    config = gen.generar_vlan(vlans(troncales=[troncal]))
+
+    texto = lineas(config.configuracion)
+    assert texto[texto.index(" switchport mode trunk") - 1] == " switchport trunk encapsulation dot1q"
+    assert not any("ISL" in a for a in config.advertencias)
+
+
+def test_troncal_sin_dot1q_no_la_agrega_y_aconseja_revisar_isl() -> None:
+    config = gen.generar_vlan(vlans())
+
+    assert " switchport trunk encapsulation dot1q" not in lineas(config.configuracion)
+    assert any("ISL" in a and '"encapsulacion_dot1q": true' in a for a in config.advertencias)
+
+
 @pytest.mark.parametrize(
     "cambios",
     [

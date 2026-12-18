@@ -145,4 +145,20 @@ describe('TarjetaConfiguracion', () => {
     expect(await screen.findByText(/no dejó copiar/)).toBeInTheDocument()
     expect(window.getSelection()?.toString()).toContain('configure terminal')
   })
+
+  it('la casilla del 3560 agrega dot1q al switch y saca el consejo de ISL', async () => {
+    const usuario = mostrar()
+    await usuario.click(screen.getByRole('tab', { name: 'Switch' }))
+    const deSwitch = () => screen.getByLabelText('Configuración del switch')
+    expect(deSwitch()).not.toHaveTextContent('switchport trunk encapsulation dot1q')
+    expect(screen.getByText(/otro que también admite ISL/)).toBeInTheDocument()
+
+    expect(screen.getByRole('option', { name: '2960, 3560: GigabitEthernet0/1' })).toBeInTheDocument()
+    await usuario.click(screen.getByRole('checkbox', { name: 'Mi switch es un 3560 (o admite ISL)' }))
+
+    expect(deSwitch()).toHaveTextContent('switchport trunk encapsulation dot1q switchport mode trunk')
+    expect(screen.queryByText(/otro que también admite ISL/)).not.toBeInTheDocument()
+    expect(screen.getByText(/es un 2960 o un 2950/)).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Switch' })).toHaveAttribute('aria-selected', 'true')
+  })
 })

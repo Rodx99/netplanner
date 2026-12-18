@@ -42,6 +42,13 @@ class Troncal(Modelo):
         default=None, max_length=256, description="Vacío o ausente: todas las VLAN."
     )
     nativa: VlanId = 1
+    encapsulacion_dot1q: bool = Field(
+        default=False,
+        description=(
+            "Agrega 'switchport trunk encapsulation dot1q', que piden los switches con ISL (3560). "
+            "Los que solo usan 802.1Q (2960, 2950) rechazan esa línea."
+        ),
+    )
 
 
 class ConfigVlan(Modelo):
@@ -56,7 +63,14 @@ class ConfigVlan(Modelo):
                         {"id": 99, "nombre": "Nativa"},
                     ],
                     "acceso": [{"interfaz": "fa0/1", "vlan": 10}, {"interfaz": "fa0/2", "vlan": 20}],
-                    "troncales": [{"interfaz": "g0/1", "permitidas": [10, 20, 99], "nativa": 99}],
+                    "troncales": [
+                        {
+                            "interfaz": "g0/1",
+                            "permitidas": [10, 20, 99],
+                            "nativa": 99,
+                            "encapsulacion_dot1q": True,
+                        }
+                    ],
                 }
             ]
         }

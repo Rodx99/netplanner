@@ -36,10 +36,22 @@ describe('leerHash', () => {
         troncal: 'fa0/24',
         dns: '1.1.1.1',
         vlans: new Map([['R&D: piso 2', '15'], ['Administración', '']]),
+        dot1q: true,
       },
     }
 
     expect(leerHash(crearHash(compartido))).toEqual(compartido)
+  })
+
+  it('enc=1 viaja en el link y un link viejo abre sin dot1q', () => {
+    const conDot1q = crearHash({
+      ejercicio: ejercicio('10.0.0.0/24', ['A', '5']),
+      opciones: { ...OPCIONES_INICIALES, dot1q: true },
+    })
+
+    expect(conDot1q).toBe('#red=10.0.0.0/24&s=5:A&enc=1')
+    expect(leerHash(conDot1q)).toMatchObject({ opciones: { dot1q: true } })
+    expect(leerHash('#red=10.0.0.0/24&s=5:A')).toMatchObject({ opciones: { dot1q: false } })
   })
 
   it('completa lo que no viene con las opciones iniciales', () => {
@@ -75,6 +87,7 @@ describe('leerHash', () => {
     ['una red larguísima', `#red=${'1'.repeat(51)}&s=5:A`],
     ['un nombre larguísimo', `#red=10.0.0.0/24&s=5:${'a'.repeat(61)}`],
     ['una opción larguísima', `#red=10.0.0.0/24&s=5:A&dns=${'1'.repeat(51)}`],
+    ['un enc que no es 1', '#red=10.0.0.0/24&s=5:A&enc=si'],
     ['demasiadas subredes', `#red=10.0.0.0/8${'&s=5:A'.repeat(257)}`],
     ['demasiadas VLAN', `#red=10.0.0.0/8&s=5:A${'&v=9:A'.repeat(257)}`],
     ['un salto de línea en un nombre', '#red=10.0.0.0/24&s=5:A%0Areload'],

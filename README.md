@@ -17,7 +17,9 @@ no server. The page is available in English and Spanish. Try it live: <https://r
 - **Plan VLSM:** reparte la red de la subred más grande a la más chica y la dibuja como un mapa, con su tabla.
 - **Cuenta paso a paso:** muestra de dónde sale cada prefijo, cada máscara y cada dirección de inicio.
 - **Configuración para Packet Tracer:** un bloque para el router (subinterfaces 802.1Q y DHCP) y otro para el
-  switch (VLAN y puerto troncal). Se eligen los números de VLAN, las interfaces y el DNS.
+  switch (VLAN y puerto troncal). Se eligen los números de VLAN, las interfaces y el DNS. Si el switch es un 3560
+  u otro que también admite ISL, una casilla agrega `switchport trunk encapsulation dot1q`, que esos equipos piden
+  antes de aceptar el modo troncal.
 - **Consejos:** avisa, por ejemplo, si una subred queda llena y el router le quita lugar a un equipo.
 - **Link para compartir:** el ejercicio viaja dentro del link, sin cuentas ni servidor.
 
@@ -98,7 +100,7 @@ Con la API corriendo, Swagger está en <http://localhost:8000/docs> (FastAPI lo 
 | POST | `/api/v1/vlsm` | Plan VLSM a partir de una red y una lista de requerimientos de hosts |
 | POST | `/api/v1/ipv6/subnet` | Subdivide un prefijo IPv6 (lista hasta 1024 subredes) |
 | POST | `/api/v1/validate/overlap` | Pares de redes que se solapan y cuál contiene a cuál |
-| POST | `/api/v1/config/vlan` | VLAN, puertos de acceso y troncales |
+| POST | `/api/v1/config/vlan` | VLAN, puertos de acceso y troncales (con `encapsulacion_dot1q` para el 3560) |
 | POST | `/api/v1/config/router-on-a-stick` | Subinterfaces 802.1Q para enrutamiento entre VLAN |
 | POST | `/api/v1/config/dhcp` | Pools DHCPv4 con direcciones excluidas |
 | POST | `/api/v1/config/ospf` | OSPFv2 de área única con wildcard e interfaces pasivas |

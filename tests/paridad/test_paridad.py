@@ -37,7 +37,7 @@ MOTIVOS = {
     "No alcanza": "no-alcanza",
 }
 CONSEJOS = {"modo troncal": "conectar", "servidor DNS": "sin-dns", "nativa 1": "nativa-uno", "ISL": "isl"}
-CONSEJOS_DE_LA_PAGINA = {"subred-llena", "puertos-de-acceso", "vlan-extendida"}
+CONSEJOS_DE_LA_PAGINA = {"subred-llena", "puertos-de-acceso", "vlan-extendida", "dot1q"}
 
 
 # ---------- La referencia: esta API ----------

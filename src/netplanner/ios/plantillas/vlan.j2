@@ -17,6 +17,9 @@ exit
 {% endfor %}
 {% for t in troncales %}
 interface {{ t.interfaz }}
+{% if t.encapsulacion_dot1q %}
+ switchport trunk encapsulation dot1q
+{% endif %}
  switchport mode trunk
 {% if t.nativa != 1 %}
  switchport trunk native vlan {{ t.nativa }}

@@ -22,10 +22,12 @@ export interface PoolDhcp {
 
 const LINEA_SEGURA = /^[\x20-\x7e]*$/
 
-export function lineasVlan(vlans: readonly Vlan[], troncal: string): string[] {
+/** Con `conDot1q`, para switches que también admiten ISL (3560): sin esa línea no aceptan el modo troncal. */
+export function lineasVlan(vlans: readonly Vlan[], troncal: string, conDot1q: boolean): string[] {
   return [
     ...vlans.flatMap((v) => [`vlan ${v.id}`, ` name ${v.nombre}`, 'exit']),
     `interface ${troncal}`,
+    ...(conDot1q ? [' switchport trunk encapsulation dot1q'] : []),
     ' switchport mode trunk',
     ' no shutdown',
     'exit',

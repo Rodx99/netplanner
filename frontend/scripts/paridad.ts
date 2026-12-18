@@ -10,7 +10,7 @@ import { configurar } from '../src/ios/configuracion.ts'
 interface Caso {
   red: string
   requerimientos: Requerimiento[]
-  opciones: { router: string; troncal: string; dns: string; vlans: Record<string, string> }
+  opciones: { router: string; troncal: string; dns: string; vlans: Record<string, string>; dot1q: boolean }
 }
 
 function resolver({ red, requerimientos, opciones }: Caso) {

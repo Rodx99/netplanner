@@ -99,6 +99,24 @@ describe('reducir', () => {
     expect(segunda.anterior?.calculado).toEqual(primera.calculado)
   })
 
+  it('marcar la casilla del 3560 en el ejemplo pone enc=1 en la dirección, y desmarcarla la limpia', () => {
+    const ejemplo = sesionInicial('')
+    const marcada = reducir(ejemplo, { tipo: 'configurar', opciones: { ...ejemplo.opciones, dot1q: true } })
+    const desmarcada = reducir(marcada, { tipo: 'configurar', opciones: { ...marcada.opciones, dot1q: false } })
+
+    expect(hashDeLaSesion(marcada)).toMatch(/&enc=1$/)
+    expect(hashDeLaSesion(desmarcada)).toBe('')
+  })
+
+  it('el mismo ejercicio sin enc avisa, y volver recupera la casilla marcada', () => {
+    const conDot1q = sesionInicial('#red=10.0.0.0/24&s=50:Aula&enc=1')
+    const sinDot1q = reducir(conDot1q, { tipo: 'abrir', hash: '#red=10.0.0.0/24&s=50:Aula', ejemplo: es.ejemplo })
+
+    expect(sinDot1q.opciones.dot1q).toBe(false)
+    expect(sinDot1q.anterior).not.toBeNull()
+    expect(reducir(sinDot1q, { tipo: 'volver' }).opciones.dot1q).toBe(true)
+  })
+
   it('abrir el mismo ejercicio que ya está en pantalla no guarda nada que volver', () => {
     const primera = sesionInicial('#red=10.0.0.0/24&s=50:Aula')
     const misma = reducir(primera, { tipo: 'abrir', hash: '#red=10.0.0.0/24&s=50:Aula', ejemplo: es.ejemplo })

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { armarConfiguracion } from './generador.ts'
+import { armarConfiguracion, lineasVlan } from './generador.ts'
+
+describe('lineasVlan', () => {
+  const ventas = [{ id: 10, nombre: 'Ventas' }]
+
+  it('con dot1q agrega la encapsulación antes de switchport mode trunk', () => {
+    const lineas = lineasVlan(ventas, 'GigabitEthernet0/1', true)
+
+    expect(lineas[lineas.indexOf(' switchport mode trunk') - 1]).toBe(' switchport trunk encapsulation dot1q')
+    expect(lineasVlan(ventas, 'GigabitEthernet0/1', false)).not.toContain(' switchport trunk encapsulation dot1q')
+  })
+})
 
 describe('armarConfiguracion', () => {
   it('entra en modo configuración aunque el equipo esté recién abierto, y sale al final', () => {
