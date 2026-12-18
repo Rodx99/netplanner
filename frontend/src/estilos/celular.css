@@ -1,0 +1,63 @@
+/* ---------- Pantallas de celular ---------- */
+
+@media (max-width: 480px) {
+  .cabecera,
+  .disposicion,
+  .pie {
+    padding-inline: 16px;
+  }
+
+  .cabecera h1 span {
+    display: none;
+  }
+
+  .tarjeta {
+    padding: 16px;
+  }
+
+  .resumen {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .resumen > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  tbody th:first-child {
+    min-width: 7rem;
+    padding-left: 34px;
+  }
+
+  summary .nombre {
+    font-size: 0.9375rem;
+  }
+
+  .cuenta {
+    margin-left: 0;
+    gap: 10px;
+  }
+
+  .cuenta div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .tabla-desplazable {
+    margin: 0 -16px -16px;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 16px;
+  }
+
+  .vlans .fila,
+  .vlans .encabezado-filas {
+    grid-template-columns: minmax(0, 1fr) 64px 7.25rem;
+    gap: 8px;
+  }
+
+  .vlans .ip {
+    font-size: 0.8125rem;
+  }
+}

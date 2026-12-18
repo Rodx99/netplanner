@@ -1,0 +1,102 @@
+name: Pruebas y publicación
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Si llegan dos cambios seguidos, se publica el último sin cortar una publicación a la mitad.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Incluye tests/paridad, que compara la página con la API y por eso necesita Node.
+      - name: API
+        run: |
+          uv sync --locked
+          uv run ruff check src tests
+          uv run mypy src tests
+          uv run pytest --cov
+
+      - name: Página
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run test:coverage
+
+      - name: Página en un navegador real
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+  # La configuración generada, leída por Batfish con la gramática de los equipos Cisco.
+  ios:
+    runs-on: ubuntu-latest
+    services:
+      batfish:
+        # Batfish 2026.08.27.3685, fija: una versión nueva se prueba antes de cambiarla.
+        image: batfish/batfish@sha256:7909378197c5a3974f2e8180af58cef0ca17b74d1cd9ba39f2d1fddb64737e55
+        ports:
+          - 9996:9996
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Esperar a Batfish
+        run: timeout 180 bash -c 'until curl -sf localhost:9996/v2/version; do sleep 3; done'
+      - name: Configuración leída por Batfish
+        env:
+          BATFISH_HOST: localhost
+        run: |
+          uv sync --locked --group batfish
+          uv run pytest -m batfish -v
+
+  publicar:
+    needs: [pruebas, ios]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacion.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Compilar
+        working-directory: frontend
+        env:
+          VITE_REPOSITORIO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist
+      - id: publicacion
+        uses: actions/deploy-pages@v5

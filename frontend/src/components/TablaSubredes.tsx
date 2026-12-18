@@ -1,4 +1,5 @@
-import type { SubredAsignada } from '../api/vlsm'
+import type { SubredAsignada } from '../dominio/vlsm'
+import { useIdioma } from '../i18n/contexto'
 import { colorDeSubred } from '../lib/colores'
 
 interface Props {
@@ -8,20 +9,21 @@ interface Props {
 }
 
 export function TablaSubredes({ subredes, resaltada, onResaltar }: Props) {
+  const { t } = useIdioma()
   return (
     <section className="tarjeta" aria-labelledby="titulo-tabla">
-      <h2 id="titulo-tabla">Subredes asignadas</h2>
-      <div className="tabla-desplazable">
-        <table>
+      <h2 id="titulo-tabla">{t.tabla.titulo}</h2>
+      <div className="tabla-desplazable" role="group" aria-labelledby="titulo-tabla" tabIndex={0}>
+        <table aria-labelledby="titulo-tabla">
           <thead>
             <tr>
-              <th scope="col">Nombre</th>
-              <th scope="col" className="num">Pedidos</th>
-              <th scope="col" className="num">Útiles</th>
-              <th scope="col">Red</th>
-              <th scope="col">Máscara</th>
-              <th scope="col">Rango utilizable</th>
-              <th scope="col">Broadcast</th>
+              <th scope="col">{t.tabla.nombre}</th>
+              <th scope="col" className="num">{t.tabla.pedidos}</th>
+              <th scope="col" className="num">{t.tabla.utiles}</th>
+              <th scope="col">{t.tabla.red}</th>
+              <th scope="col">{t.tabla.mascara}</th>
+              <th scope="col">{t.tabla.rango}</th>
+              <th scope="col">{t.tabla.broadcast}</th>
             </tr>
           </thead>
           <tbody>
@@ -36,14 +38,14 @@ export function TablaSubredes({ subredes, resaltada, onResaltar }: Props) {
                   <span className="muestra" style={{ backgroundColor: colorDeSubred(i) }} aria-hidden="true" />
                   {s.nombre}
                 </th>
-                <td className="num">{s.hosts_solicitados}</td>
-                <td className="num">{s.hosts_utiles}</td>
+                <td className="num">{t.numero(s.hosts_solicitados)}</td>
+                <td className="num">{t.numero(s.hosts_utiles)}</td>
                 <td className="ip">{`${s.red}/${s.prefijo}`}</td>
                 <td className="ip">{s.mascara}</td>
                 <td className="ip rango">
                   <span>{s.primer_host}</span>
                   <span>
-                    <span className="solo-lectores">hasta </span>
+                    <span className="solo-lectores">{t.tabla.hasta}</span>
                     {s.ultimo_host}
                   </span>
                 </td>
