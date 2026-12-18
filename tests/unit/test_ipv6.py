@@ -52,3 +52,9 @@ def test_normaliza_bits_de_host() -> None:
 def test_rechaza_entradas_invalidas(prefijo: str, nuevo: int) -> None:
     with pytest.raises(ErrorDeDominio):
         subdividir_ipv6(prefijo, nuevo, cantidad=1)
+
+
+@pytest.mark.parametrize("prefijo", ["fe80::%eth0/64", "fe80::%1/64"])
+def test_rechaza_prefijos_con_zona(prefijo: str) -> None:
+    with pytest.raises(ErrorDeDominio):
+        subdividir_ipv6(prefijo, 65)
