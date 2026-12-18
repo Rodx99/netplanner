@@ -4,9 +4,11 @@ Resuelve ejercicios de VLSM en el navegador. Escribes la red y cuántos hosts ne
 dibuja el plan, explica la cuenta paso a paso y arma la configuración Cisco para pegar en Packet Tracer. No hay
 nada que instalar y lo que escribes no sale de tu navegador.
 
+**Pruébalo en vivo:** <https://rodx99.github.io/netplanner/>
+
 **In English:** NetPlanner solves VLSM exercises in the browser: it draws the subnet plan, explains the math step
 by step and writes the Cisco router and switch configuration to paste into Packet Tracer. No install, no account,
-no server. The page is available in English and Spanish.
+no server. The page is available in English and Spanish. Try it live: <https://rodx99.github.io/netplanner/>
 
 ![Plan VLSM: formulario, mapa de direcciones y tabla](docs/frontend.png)
 
