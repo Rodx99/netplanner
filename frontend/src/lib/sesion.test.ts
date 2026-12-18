@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '../i18n/en.ts'
 import { es } from '../i18n/es.ts'
+import { RESPUESTA_VACIA as VACIA } from '../practica/corregir.ts'
 import { estaDesactualizada, hashDeLaSesion, reducir, sesionInicial as iniciar } from './sesion.ts'
 
 const sesionInicial = (hash: string) => iniciar(hash, es.ejemplo)
@@ -155,6 +156,53 @@ describe('reducir', () => {
     const repetida = reducir(otra, abrir('#red=10.0.0.0%2F24&s=5:Otra'))
 
     expect(repetida.anterior?.calculado).toEqual(propia.calculado)
+  })
+
+  it('cambiar de idioma no borra las respuestas', () => {
+    const practicando = reducir(sesionInicial(''), { tipo: 'cambiarModo', modo: 'practicar' })
+    const respondida = reducir(practicando, { tipo: 'responder', indice: 1, respuesta: { ...VACIA, red: '192.168.10.128/26' } })
+
+    const traducida = reducir(respondida, { tipo: 'traducir', ejemplo: en.ejemplo })
+
+    expect(traducida.modo).toBe('practicar')
+    expect(traducida.respuestas[1].red).toBe('192.168.10.128/26')
+    expect(traducida.calculado).toEqual(en.ejemplo)
+  })
+
+  it('otro ejercicio por el link guarda las respuestas en anterior', () => {
+    const practicando = sesionInicial('#red=10.0.0.0/24&s=50:Aula&modo=practica')
+    const respondida = reducir(practicando, { tipo: 'responder', indice: 0, respuesta: { ...VACIA, primer: '10.0.0.1' } })
+
+    const otra = reducir(respondida, { tipo: 'abrir', hash: '#red=10.0.0.0/24&s=5:Otra&modo=practica', ejemplo: es.ejemplo })
+
+    expect(otra.respuestas).toEqual([])
+    expect(otra.anterior?.respuestas[0].primer).toBe('10.0.0.1')
+    expect(reducir(otra, { tipo: 'volver' }).respuestas[0].primer).toBe('10.0.0.1')
+  })
+
+  it('calcular o sortear otro ejercicio borra las respuestas y lo que se había revelado', () => {
+    const practicando = sesionInicial('#red=10.0.0.0/24&s=50:Aula&modo=practica')
+    const respondida = reducir(reducir(practicando, { tipo: 'responder', indice: 0, respuesta: { ...VACIA, red: 'x' } }), {
+      tipo: 'revelar',
+    })
+    const nuevo = ejercicio('172.16.0.0/24', ['Sala', '20'])
+
+    for (const accion of [{ tipo: 'calcular', ejercicio: nuevo }, { tipo: 'azar', ejercicio: nuevo }] as const) {
+      const despues = reducir(respondida, accion)
+      expect(despues.respuestas).toEqual([])
+      expect(despues.revelado).toBe(false)
+      expect(despues.modo).toBe('practicar')
+      expect(despues.calculado).toEqual(nuevo)
+    }
+    // Sortear cambia el formulario: tiene que empezar de nuevo con el ejercicio sorteado.
+    expect(reducir(respondida, { tipo: 'azar', ejercicio: nuevo }).numero).toBe(respondida.numero + 1)
+  })
+
+  it('el modo práctica queda en la dirección, también con el ejemplo', () => {
+    const practicando = reducir(sesionInicial(''), { tipo: 'cambiarModo', modo: 'practicar' })
+
+    expect(hashDeLaSesion(practicando)).toMatch(/&modo=practica$/)
+    expect(hashDeLaSesion(reducir(practicando, { tipo: 'cambiarModo', modo: 'resolver' }))).toBe('')
   })
 
   it('calcular quita el aviso', () => {

@@ -2,7 +2,8 @@
 import { intentar, type Resultado } from '../dominio/errores.ts'
 import { planificarVlsm, type PlanVlsm } from '../dominio/vlsm.ts'
 import { OPCIONES_INICIALES, type OpcionesConfig } from '../ios/configuracion.ts'
-import { crearHash, leerHash, type Ejercicio } from './enlace.ts'
+import { RESPUESTA_VACIA, type Respuesta } from '../practica/corregir.ts'
+import { crearHash, leerHash, type Ejercicio, type Modo } from './enlace.ts'
 
 export interface Sesion {
   /** Cambia al abrir otro ejercicio, para que el formulario empiece de nuevo. */
@@ -14,6 +15,11 @@ export interface Sesion {
   calculado: Ejercicio
   resultado: Resultado<PlanVlsm>
   opciones: OpcionesConfig
+  modo: Modo
+  /** Lo que escribió quien practica, en el orden del plan. Se borran con cada ejercicio nuevo. */
+  respuestas: Respuesta[]
+  /** Quien practica pidió ver las respuestas. */
+  revelado: boolean
   /**
    * El ejercicio que había antes de que llegara otro por la dirección de la página. Una página que abrió NetPlanner
    * puede cambiarle esa dirección: no se puede impedir, pero así se ve y se puede volver atrás.
@@ -28,11 +34,16 @@ export type Accion =
   | { tipo: 'calcular'; ejercicio: Ejercicio }
   | { tipo: 'configurar'; opciones: OpcionesConfig }
   | { tipo: 'volver' }
+  | { tipo: 'cambiarModo'; modo: Modo }
+  | { tipo: 'responder'; indice: number; respuesta: Respuesta }
+  | { tipo: 'revelar' }
+  /** Un ejercicio sorteado: se calcula y el formulario empieza de nuevo con él. */
+  | { tipo: 'azar'; ejercicio: Ejercicio }
 
 export function sesionInicial(hash: string, ejemplo: Ejercicio, numero = 0): Sesion {
   const leido = leerHash(hash)
-  const { ejercicio, opciones } =
-    typeof leido === 'string' ? { ejercicio: ejemplo, opciones: OPCIONES_INICIALES } : leido
+  const { ejercicio, opciones, modo } =
+    typeof leido === 'string' ? { ejercicio: ejemplo, opciones: OPCIONES_INICIALES, modo: 'resolver' as const } : leido
   return {
     numero,
     ejemplo,
@@ -41,6 +52,9 @@ export function sesionInicial(hash: string, ejemplo: Ejercicio, numero = 0): Ses
     calculado: ejercicio,
     resultado: resolver(ejercicio),
     opciones,
+    modo,
+    respuestas: [],
+    revelado: false,
     anterior: null,
   }
 }
@@ -55,11 +69,16 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
     }
     case 'traducir': {
       if (accion.ejemplo === sesion.ejemplo) return sesion
-      const sinTocar = hashDeLaSesion(sesion) === '' && !estaDesactualizada(sesion)
+      // El modo no cuenta: practicando con el ejemplo también se traduce, y las respuestas siguen valiendo
+      // porque el ejemplo tiene las mismas subredes en los dos idiomas.
+      const sinTocar = hashDeLaSesion({ ...sesion, modo: 'resolver' }) === '' && !estaDesactualizada(sesion)
       if (!sinTocar) return { ...sesion, ejemplo: accion.ejemplo }
       return {
         ...sesionInicial('', accion.ejemplo, sesion.numero + 1),
         linkDanado: sesion.linkDanado,
+        modo: sesion.modo,
+        respuestas: sesion.respuestas,
+        revelado: sesion.revelado,
         anterior: sesion.anterior,
       }
     }
@@ -72,8 +91,22 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
         borrador: accion.ejercicio,
         calculado: accion.ejercicio,
         resultado: resolver(accion.ejercicio),
+        respuestas: [],
+        revelado: false,
         anterior: null,
       }
+    case 'azar':
+      return { ...reducir(sesion, { tipo: 'calcular', ejercicio: accion.ejercicio }), numero: sesion.numero + 1 }
+    case 'cambiarModo':
+      return { ...sesion, modo: accion.modo }
+    case 'responder': {
+      const respuestas = Array.from({ length: Math.max(sesion.respuestas.length, accion.indice + 1) }, (_, i) =>
+        i === accion.indice ? accion.respuesta : (sesion.respuestas[i] ?? RESPUESTA_VACIA),
+      )
+      return { ...sesion, respuestas }
+    }
+    case 'revelar':
+      return { ...sesion, revelado: true }
     case 'configurar':
       return { ...sesion, opciones: accion.opciones }
     case 'volver':
@@ -91,15 +124,15 @@ export function estaDesactualizada({ borrador, calculado }: Sesion): boolean {
 /** Lo que va en la dirección de la página: vacío con el ejemplo y null si no hay plan que compartir. */
 export function hashDeLaSesion(sesion: Sesion): string | null {
   const hash = hashCompleto(sesion)
-  return hash === crearHash({ ejercicio: sesion.ejemplo, opciones: OPCIONES_INICIALES }) ? '' : hash
+  return hash === crearHash({ ejercicio: sesion.ejemplo, opciones: OPCIONES_INICIALES, modo: 'resolver' }) ? '' : hash
 }
 
 /** Lo que se comparte. Deja afuera las VLAN de subredes que ya no existen. */
-export function hashCompleto({ calculado, resultado, opciones }: Sesion): string | null {
+export function hashCompleto({ calculado, resultado, opciones, modo }: Sesion): string | null {
   if (resultado.fallo) return null
   const nombres = new Set(calculado.subredes.map((s) => s.nombre))
   const vlans = new Map([...opciones.vlans].filter(([nombre]) => nombres.has(nombre)))
-  return crearHash({ ejercicio: calculado, opciones: { ...opciones, vlans } })
+  return crearHash({ ejercicio: calculado, opciones: { ...opciones, vlans }, modo })
 }
 
 function resolver(ejercicio: Ejercicio): Resultado<PlanVlsm> {

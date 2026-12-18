@@ -10,9 +10,13 @@ export interface Ejercicio {
   subredes: { nombre: string; hosts: string }[]
 }
 
+/** Resolver muestra todo; practicar oculta las respuestas para que la persona las escriba. */
+export type Modo = 'resolver' | 'practicar'
+
 export interface Compartido {
   ejercicio: Ejercicio
   opciones: OpcionesConfig
+  modo: Modo
 }
 
 export const SUBREDES_MAXIMAS = 256
@@ -38,13 +42,14 @@ export function quitarInvisibles(texto: string): string {
 }
 
 /** '#red=192.168.10.0/24&s=100:TI&s=50:Ventas'. Las opciones viajan solo si cambiaron. */
-export function crearHash({ ejercicio, opciones }: Compartido): string {
+export function crearHash({ ejercicio, opciones, modo }: Compartido): string {
   const parametros = new URLSearchParams([
     ['red', ejercicio.red],
     ...ejercicio.subredes.map((s) => ['s', `${s.hosts}:${s.nombre}`]),
     ...Array.from(opciones.vlans, ([nombre, vlan]) => ['v', `${vlan}:${nombre}`]),
     ...OPCIONES_DE_TEXTO.filter((o) => opciones[o] !== OPCIONES_INICIALES[o]).map((o) => [o, opciones[o]]),
     ...(opciones.dot1q ? [['enc', '1']] : []),
+    ...(modo === 'practicar' ? [['modo', 'practica']] : []),
   ])
   // Después de `#` no hace falta codificar `/` ni `:`, y así el link se puede leer.
   return `#${parametros.toString().replaceAll('%2F', '/').replaceAll('%3A', ':')}`
@@ -61,6 +66,8 @@ export function leerHash(hash: string): Compartido | 'vacio' | 'danado' {
   const [router, troncal, dns] = OPCIONES_DE_TEXTO.map((o) => parametros.get(o) ?? OPCIONES_INICIALES[o])
   // 'enc=1' marca un switch que pide dot1q; un link viejo no lo trae.
   const enc = parametros.get('enc')
+  // 'modo=practica' abre con las respuestas ocultas; las respuestas de alguien no viajan en el link.
+  const modo = parametros.get('modo')
 
   const bien =
     red !== '' &&
@@ -72,12 +79,14 @@ export function leerHash(hash: string): Compartido | 'vacio' | 'danado' {
     vlans !== null &&
     vlans.length <= SUBREDES_MAXIMAS &&
     [router, troncal, dns].every((o) => o.length <= LARGO_OPCION) &&
-    (enc === null || enc === '1')
+    (enc === null || enc === '1') &&
+    (modo === null || modo === 'practica')
   if (!bien) return 'danado'
 
   return {
     ejercicio: { red, subredes: subredes.map(([hosts, nombre]) => ({ nombre, hosts })) },
     opciones: { router, troncal, dns, vlans: new Map(vlans.map(([vlan, nombre]) => [nombre, vlan])), dot1q: enc === '1' },
+    modo: modo === 'practica' ? 'practicar' : 'resolver',
   }
 }
 
