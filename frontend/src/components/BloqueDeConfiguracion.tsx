@@ -1,37 +1,47 @@
-import { useId, useRef, type KeyboardEvent } from 'react'
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { useIdioma } from '../i18n/contexto'
-import type { Configuracion, Consejo } from '../ios/configuracion'
+import type { Bloque, Consejo } from '../ios/configuracion'
 import { useCopiar } from '../lib/useCopiar'
 
-const EQUIPOS = ['router', 'switch'] as const
+const EQUIPOS = ['router', 'switch', 'ospf', 'acl'] as const
 export type Equipo = (typeof EQUIPOS)[number]
 
+/** Lo que muestra una pestaña: sus opciones, un aviso si no se puede armar y el texto para pegar. */
+export interface Panel {
+  bloque: Bloque | null
+  controles?: ReactNode
+  aviso?: ReactNode
+}
+
 interface Props {
-  configuracion: Configuracion
+  paneles: Record<Equipo, Panel>
   /** Lo guarda la tarjeta: este bloque desaparece mientras una opción está mal escrita. */
   equipo: Equipo
   onElegir: (equipo: Equipo) => void
 }
 
-/** Las dos pestañas, el texto para pegar y los consejos de cada equipo. */
-export function BloqueDeConfiguracion({ configuracion, equipo, onElegir }: Props) {
+/** Las pestañas, el texto para pegar y los consejos de cada una. */
+export function BloqueDeConfiguracion({ paneles, equipo, onElegir }: Props) {
   const { t } = useIdioma()
   const id = useId()
   const codigo = useRef<HTMLPreElement>(null)
   const pestanas = useRef<Partial<Record<Equipo, HTMLButtonElement | null>>>({})
   const { estado, intentado, copiar } = useCopiar()
-  const { texto, consejos } = configuracion[equipo]
+  const { bloque, controles, aviso } = paneles[equipo]
+  const texto = bloque?.texto ?? null
   // "Copiado" habla del texto que se copió: si ahora se ve otro, ya no es cierto.
-  const resultado = intentado === texto ? estado : 'quieto'
+  const resultado = texto !== null && intentado === texto ? estado : 'quieto'
 
   const alPulsarTecla = (evento: KeyboardEvent) => {
-    if (evento.key !== 'ArrowLeft' && evento.key !== 'ArrowRight') return
-    const otro = equipo === 'router' ? 'switch' : 'router'
+    const paso = { ArrowRight: 1, ArrowLeft: -1 }[evento.key]
+    if (paso === undefined) return
+    const otro = EQUIPOS[(EQUIPOS.indexOf(equipo) + paso + EQUIPOS.length) % EQUIPOS.length]
     onElegir(otro)
     pestanas.current[otro]?.focus()
   }
 
   const alCopiar = async () => {
+    if (texto === null) return
     const copiado = await copiar(texto)
     if (!copiado && codigo.current) window.getSelection()?.selectAllChildren(codigo.current)
   }
@@ -58,26 +68,37 @@ export function BloqueDeConfiguracion({ configuracion, equipo, onElegir }: Props
             </button>
           ))}
         </div>
-        <button type="button" className="boton-borde" onClick={alCopiar}>
+        <button type="button" className="boton-borde" onClick={alCopiar} disabled={texto === null}>
           {resultado === 'copiado' ? t.configuracion.copiado : t.configuracion.copiar}
         </button>
       </div>
       <p className="ayuda" aria-live="polite">
         {resultado === 'fallo' ? t.configuracion.copiaFallida : t.configuracion.comoPegar[equipo]}
       </p>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${equipo}`}>
-        <div className="codigo" role="region" aria-label={t.configuracion.bloqueDe[equipo]} tabIndex={0}>
-          <pre ref={codigo}>{texto}</pre>
-        </div>
-        <h3>{t.configuracion.consejos}</h3>
-        <ul className="consejos">
-          {consejos.map((c) => (
-            <li key={'nombre' in c ? `${c.codigo}-${c.nombre}` : c.codigo}>
-              {t.consejo(c)}
-              {c.codigo === 'puertos-de-acceso' && <PuertoDeAcceso consejo={c} />}
-            </li>
-          ))}
-        </ul>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${equipo}`} className="panel-equipo">
+        {controles}
+        {/* Educado y no urgente: cambia con cada tecla mientras la persona escribe. */}
+        <div aria-live="polite">{aviso}</div>
+        {bloque && (
+          <>
+            <div className="codigo" role="region" aria-label={t.configuracion.bloqueDe[equipo]} tabIndex={0}>
+              <pre ref={codigo}>{bloque.texto}</pre>
+            </div>
+            {bloque.consejos.length > 0 && (
+              <>
+                <h3>{t.configuracion.consejos}</h3>
+                <ul className="consejos">
+                  {bloque.consejos.map((c) => (
+                    <li key={JSON.stringify(c)}>
+                      {t.consejo(c)}
+                      {c.codigo === 'puertos-de-acceso' && <PuertoDeAcceso consejo={c} />}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
+        )}
       </div>
     </div>
   )

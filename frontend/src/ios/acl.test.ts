@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { intentar } from '../dominio/errores.ts'
-import { generarAcl, type ConfigAcl, type ReglaAcl } from './acl.ts'
+import { planificarVlsm } from '../dominio/vlsm.ts'
+import {
+  configurarAcl,
+  generarAcl,
+  OPCIONES_ACL_INICIALES,
+  type ConfigAcl,
+  type OpcionesAcl,
+  type ReglaAcl,
+  type ReglaEditable,
+} from './acl.ts'
 import { descripcionIos } from './nombres.ts'
 
 const regla = (cambios: Partial<ReglaAcl> = {}): ReglaAcl => ({
@@ -166,5 +175,78 @@ describe('generarAcl', () => {
     expect(comentario).toBe('Ventas Nandu reload')
     expect(acl({ reglas: [regla({ comentario })] }).texto).toContain('\n remark Ventas Nandu reload\n permit ip any any\n')
     expect(fallaRegla({ comentario: 'Ñandú\nreload' })).toEqual({ codigo: 'acl-comentario-invalido', regla: 1 })
+  })
+})
+
+describe('configurarAcl, desde la pestaña', () => {
+  const plan = planificarVlsm('192.168.10.0/24', [
+    { nombre: 'Ventas 🚀 Ñandú', hosts: 100 },
+    { nombre: 'TI', hosts: 50 },
+  ]).subredes
+  const regla = (cambios: Partial<ReglaEditable> = {}): ReglaEditable => ({
+    accion: 'permit',
+    protocolo: 'ip',
+    origen: { tipo: 'subred', indice: 0 },
+    destino: { tipo: 'cualquiera' },
+    puerto: '',
+    ...cambios,
+  })
+  const armar = (cambios: Partial<OpcionesAcl>) =>
+    intentar(() => configurarAcl(plan, { ...OPCIONES_ACL_INICIALES, ...cambios }, 'c'))
+
+  it('arranca vacía y pide una regla', () => {
+    expect(OPCIONES_ACL_INICIALES.reglas).toEqual([])
+    expect(armar({}).fallo).toEqual({ codigo: 'acl-sin-reglas' })
+  })
+
+  it('usa la red de cada subred del plan, any o lo que se escribió', () => {
+    const { valor } = armar({
+      reglas: [
+        regla({ accion: 'deny', protocolo: 'tcp', destino: { tipo: 'subred', indice: 1 }, puerto: ' 80 ' }),
+        regla({ origen: { tipo: 'escrita', texto: '10.0.0.5' } }),
+      ],
+    })
+
+    expect(valor?.texto).toContain(
+      'ip access-list extended ACL1\n deny tcp 192.168.10.0 0.0.0.127 192.168.10.128 0.0.0.63 eq 80\n permit ip host 10.0.0.5 any\nexit\n',
+    )
+  })
+
+  it('en una estándar ignora protocolo, destino y puerto', () => {
+    const { valor } = armar({ tipo: 'estandar', nombre: '10', reglas: [regla({ protocolo: 'tcp', puerto: '80' })] })
+
+    expect(valor?.texto).toContain('ip access-list standard 10\n permit 192.168.10.0 0.0.0.127\nexit\n')
+  })
+
+  it('el puerto solo cuenta con tcp o udp', () => {
+    expect(armar({ reglas: [regla({ protocolo: 'icmp', puerto: '80' })] }).valor?.texto).toContain(
+      ' permit icmp 192.168.10.0 0.0.0.127 any\n',
+    )
+    expect(armar({ reglas: [regla({ protocolo: 'tcp', puerto: 'web' })] }).fallo).toEqual({
+      codigo: 'acl-puerto-invalido',
+      regla: 1,
+    })
+  })
+
+  it('se aplica solo si se escribió la interfaz', () => {
+    expect(armar({ reglas: [regla()] }).valor?.texto).not.toContain('access-group')
+    expect(armar({ reglas: [regla()], interfaz: 'g0/0/0.10', direccion: 'out' }).valor?.texto).toContain(
+      'interface GigabitEthernet0/0/0.10\n ip access-group ACL1 out\nexit\n',
+    )
+  })
+
+  it('si la subred elegida ya no está en el plan, falla en vez de dejar pasar todo', () => {
+    expect(armar({ reglas: [regla({ origen: { tipo: 'subred', indice: 5 } })] }).fallo).toEqual({
+      codigo: 'acl-direccion-invalida',
+      regla: 1,
+      texto: '',
+    })
+  })
+
+  it('los nombres de las subredes con tildes o emojis no llegan al texto', () => {
+    const texto = armar({ reglas: [regla(), regla({ origen: { tipo: 'subred', indice: 1 } })] }).valor?.texto ?? ''
+
+    expect(texto).toMatch(/^[\x20-\x7e\n]*$/)
+    expect(texto).not.toMatch(/Ventas|TI\b/)
   })
 })

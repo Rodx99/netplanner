@@ -2,6 +2,7 @@
 import { ErrorDeDominio, intentar, type TipoAcl } from '../dominio/errores.ts'
 import { normalizarSubinterfaz } from '../dominio/interfaces.ts'
 import { parsearDireccion, parsearRed } from '../dominio/ipv4.ts'
+import type { SubredAsignada } from '../dominio/vlsm.ts'
 import { enteroAIp, tamanoBloque } from '../lib/ip.ts'
 import type { Bloque, Consejo } from './configuracion.ts'
 import { armarConfiguracion } from './generador.ts'
@@ -27,6 +28,80 @@ export interface ConfigAcl {
   nombre: string
   reglas: ReglaAcl[]
   aplicar: { interfaz: string; direccion: 'in' | 'out' } | null
+}
+
+/** Origen o destino de una regla en la pestaña: una subred del plan, any o una dirección escrita. */
+export type Extremo = { tipo: 'cualquiera' } | { tipo: 'subred'; indice: number } | { tipo: 'escrita'; texto: string }
+
+/** Una regla tal como se edita en la pestaña ACL; el puerto, como se escribió. */
+export interface ReglaEditable {
+  accion: 'permit' | 'deny'
+  protocolo: Protocolo
+  origen: Extremo
+  destino: Extremo
+  puerto: string
+}
+
+/** Lo que se elige en la pestaña ACL. Una interfaz vacía deja la lista sin aplicar. */
+export interface OpcionesAcl {
+  tipo: TipoAcl
+  nombre: string
+  reglas: ReglaEditable[]
+  interfaz: string
+  direccion: 'in' | 'out'
+}
+
+export const OPCIONES_ACL_INICIALES: OpcionesAcl = {
+  tipo: 'extendida',
+  nombre: 'ACL1',
+  reglas: [],
+  interfaz: '',
+  direccion: 'in',
+}
+
+/** La regla que agrega el botón: deja pasar la primera subred del plan hacia cualquier lado. */
+export function nuevaRegla(subredes: readonly SubredAsignada[]): ReglaEditable {
+  return {
+    accion: 'permit',
+    protocolo: 'ip',
+    origen: subredes.length > 0 ? { tipo: 'subred', indice: 0 } : { tipo: 'cualquiera' },
+    destino: { tipo: 'cualquiera' },
+    puerto: '',
+  }
+}
+
+/** De la pestaña a la ACL: lo que no corresponde al tipo o al protocolo elegido no se manda. */
+export function configurarAcl(subredes: readonly SubredAsignada[], opciones: OpcionesAcl, comentario: string): Bloque {
+  const extendida = opciones.tipo === 'extendida'
+  const extremo = (e: Extremo): string => {
+    if (e.tipo === 'cualquiera') return 'any'
+    if (e.tipo === 'escrita') return e.texto
+    const subred = subredes[e.indice]
+    // Si el plan cambió y esa subred ya no está, mejor un error que dejar pasar cualquier cosa.
+    return subred ? `${subred.red}/${subred.prefijo}` : ''
+  }
+  const puerto = (r: ReglaEditable): number | null => {
+    if (!extendida || (r.protocolo !== 'tcp' && r.protocolo !== 'udp') || r.puerto.trim() === '') return null
+    return /^\d{1,5}$/.test(r.puerto.trim()) ? Number(r.puerto.trim()) : Number.NaN
+  }
+  const interfaz = opciones.interfaz.trim()
+  return generarAcl(
+    {
+      tipo: opciones.tipo,
+      nombre: opciones.nombre.trim(),
+      reglas: opciones.reglas.map((r) => ({
+        accion: r.accion,
+        protocolo: extendida ? r.protocolo : null,
+        origen: extremo(r.origen),
+        destino: extendida ? extremo(r.destino) : null,
+        puerto: puerto(r),
+        puertoHasta: null,
+        comentario: null,
+      })),
+      aplicar: interfaz ? { interfaz, direccion: opciones.direccion } : null,
+    },
+    comentario,
+  )
 }
 
 // Los mismos patrones que NombreIos y Descripcion de la API: nada que pueda colar otra línea.

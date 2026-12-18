@@ -25,6 +25,9 @@ from netplanner.ios import acl, generador
 from netplanner.ios import modelos as m
 from tests.casos import INTERFACES, archivo_de_configuracion, caso_al_azar, configs_de_un_caso, plan_del_caso
 
+# Las LAN de router-on-a-stick: ahí van passive-interface y las ACL que arma la página.
+SUBINTERFACES = ["g0/0/0.10", "Gi0/0/0.20", "fa0/0.99"]
+
 BATFISH_HOST = os.environ.get("BATFISH_HOST", "")
 SEMILLA = int(os.environ.get("BATFISH_SEMILLA", "20261218"))
 INTENTOS_POR_CASO = 10
@@ -110,7 +113,7 @@ def _ospf_al_azar(azar: Random, plan: PlanVlsm, hostname: str) -> m.ConfigOspf:
                 }
                 for s in plan.subredes
             ],
-            "pasivas": azar.sample(INTERFACES, azar.randint(0, 3)),
+            "pasivas": azar.sample(INTERFACES + SUBINTERFACES, azar.randint(0, 3)),
             "ancho_banda_referencia": azar.choice([None, 1000, 4_294_967]),
             "ruta_por_defecto": azar.random() < 0.5,
         }
@@ -148,7 +151,13 @@ def _acl_al_azar(azar: Random, plan: PlanVlsm) -> m.ConfigAcl:
                 for s in plan.subredes
             ],
             "aplicar": azar.choice(
-                [None, {"interfaz": azar.choice(INTERFACES), "direccion": azar.choice(["in", "out"])}]
+                [
+                    None,
+                    {
+                        "interfaz": azar.choice(INTERFACES + SUBINTERFACES),
+                        "direccion": azar.choice(["in", "out"]),
+                    },
+                ]
             ),
         }
     )

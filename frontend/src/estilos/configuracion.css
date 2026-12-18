@@ -231,3 +231,77 @@ pre {
   gap: 4px 24px;
   font-size: 0.8125rem;
 }
+
+/* ---------- Pestañas OSPF y ACL ---------- */
+
+.panel-equipo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* Una sola columna que no pasa del ancho del panel: los textos largos de las opciones no la estiran. */
+.controles-equipo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.controles-equipo > .boton-borde {
+  justify-self: start;
+}
+
+.opciones-acl {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+
+.casillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.reglas-acl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada regla en una fila que se parte en varias si no entra: acción, protocolo, origen, destino, puerto. */
+.regla-acl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+}
+
+.regla-acl select,
+.regla-acl input {
+  flex: 1 1 9rem;
+  width: auto;
+}
+
+.regla-acl input.puerto {
+  flex: 0 1 6rem;
+}
+
+.numero-regla {
+  flex: 0 0 100%;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.regla-acl .quitar {
+  flex: none;
+  width: var(--control);
+  padding: 0;
+  font-size: 1.125rem;
+  line-height: 1;
+}
