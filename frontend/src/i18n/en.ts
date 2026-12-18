@@ -172,7 +172,7 @@ export const en: Textos = {
     campo: 'Exercise link',
   },
   pie: {
-    autor: 'Made by Rodrigo Robles.',
+    autor: 'Made by Rodx99.',
     codigo: 'Code on GitHub',
     privacidad: 'What you type never leaves your browser.',
     aviso: 'Independent project, not affiliated with Cisco.',

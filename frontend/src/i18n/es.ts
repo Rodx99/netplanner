@@ -175,7 +175,7 @@ export const es = {
     campo: 'Link del ejercicio',
   },
   pie: {
-    autor: 'Hecho por Rodrigo Robles.',
+    autor: 'Hecho por Rodx99.',
     codigo: 'Código en GitHub',
     privacidad: 'Lo que escribes no sale de tu navegador.',
     aviso: 'Proyecto independiente, sin relación con Cisco.',

@@ -108,3 +108,12 @@ describe('las marcas de la práctica', () => {
     }
   })
 })
+
+describe('el pie', () => {
+  it.each([
+    [es, 'Hecho por Rodx99.'],
+    [en, 'Made by Rodx99.'],
+  ])('firma con el usuario de GitHub', (textos, autor) => {
+    expect(textos.pie.autor).toBe(autor)
+  })
+})
