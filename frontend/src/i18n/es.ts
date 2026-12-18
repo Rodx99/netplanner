@@ -7,6 +7,7 @@ import { superindice } from './formato.ts'
 const numero = (n: number) => n.toLocaleString('es-BO')
 // La casilla y los consejos que la nombran usan el mismo texto.
 const CASILLA_DOT1Q = 'Mi switch es un 3560 (o admite ISL)'
+const CASILLA_PASIVAS = 'Interfaces LAN pasivas'
 
 export const es = {
   numero,
@@ -215,6 +216,20 @@ export const es = {
           : `La VLAN ${f.id} está reservada, como todas de la 1002 a la 1005. Elige otra para «${f.nombre}».`
       case 'vlan-repetida':
         return `«${f.otra}» y «${f.nombre}» tienen la misma VLAN, la ${f.id}. Cambia una de las dos.`
+      case 'router-id-invalido':
+        return f.texto
+          ? `«${f.texto}» no es un router-id. Escríbelo como una dirección IPv4, por ejemplo 1.1.1.1.`
+          : 'Escribe el router-id, por ejemplo 1.1.1.1.'
+      case 'router-id-cero':
+        return 'El router-id no puede ser 0.0.0.0. Usa otro, por ejemplo 1.1.1.1.'
+      case 'ospf-proceso-invalido':
+        return 'El número de proceso OSPF va de 1 a 65535.'
+      case 'pasiva-invalida':
+        return `«${f.texto}» no es una interfaz de Cisco. Escríbela como g0/0/0.10.`
+      case 'pasiva-repetida':
+        return `La interfaz pasiva ${f.interfaz} está repetida.`
+      case 'redes-solapadas':
+        return `Las redes ${f.una} y ${f.otra} se solapan.`
     }
   },
 
@@ -236,6 +251,14 @@ export const es = {
         return `Si tu switch es un 3560 u otro que también admite ISL, marca «${CASILLA_DOT1Q}» arriba: así se agrega «switchport trunk encapsulation dot1q» antes de «switchport mode trunk».`
       case 'dot1q':
         return `Si tu switch es un 2960 o un 2950, desmarca «${CASILLA_DOT1Q}»: esos solo usan 802.1Q y rechazan «switchport trunk encapsulation dot1q».`
+      case 'ospf-varias-areas':
+        return `Usas varias áreas (${c.areas.join(', ')}): el router queda como ABR. OSPF de área única usa solo el área 0.`
+      case 'ospf-area-no-cero':
+        return 'En OSPF de área única se usa el área 0 (backbone).'
+      case 'ospf-ancho-de-banda':
+        return 'Configura el mismo «auto-cost reference-bandwidth» en todos los routers OSPF, o las métricas no serán coherentes.'
+      case 'ospf-sin-pasivas':
+        return `Sin interfaces pasivas, el router también manda mensajes de OSPF a las LAN, donde no hay otro router que los escuche. Marca «${CASILLA_PASIVAS}» para evitarlo.`
     }
   },
 }

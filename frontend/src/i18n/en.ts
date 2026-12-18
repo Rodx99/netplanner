@@ -7,6 +7,7 @@ const numero = (n: number) => n.toLocaleString('en-US')
 
 // The checkbox and the tips that name it use the same text.
 const CASILLA_DOT1Q = 'My switch is a 3560 (or supports ISL)'
+const CASILLA_PASIVAS = 'Passive LAN interfaces'
 
 export const en: Textos = {
   numero,
@@ -212,6 +213,20 @@ export const en: Textos = {
           : `VLAN ${f.id} is reserved, like all from 1002 to 1005. Choose another one for “${f.nombre}”.`
       case 'vlan-repetida':
         return `“${f.otra}” and “${f.nombre}” have the same VLAN, ${f.id}. Change one of them.`
+      case 'router-id-invalido':
+        return f.texto
+          ? `“${f.texto}” is not a router ID. Write it as an IPv4 address, like 1.1.1.1.`
+          : 'Write the router ID, like 1.1.1.1.'
+      case 'router-id-cero':
+        return 'The router ID cannot be 0.0.0.0. Use another one, like 1.1.1.1.'
+      case 'ospf-proceso-invalido':
+        return 'The OSPF process number goes from 1 to 65535.'
+      case 'pasiva-invalida':
+        return `“${f.texto}” is not a Cisco interface. Write it like g0/0/0.10.`
+      case 'pasiva-repetida':
+        return `The passive interface ${f.interfaz} is repeated.`
+      case 'redes-solapadas':
+        return `The networks ${f.una} and ${f.otra} overlap.`
     }
   },
 
@@ -233,6 +248,14 @@ export const en: Textos = {
         return `If your switch is a 3560 or another one that also supports ISL, check “${CASILLA_DOT1Q}” above: it adds “switchport trunk encapsulation dot1q” before “switchport mode trunk”.`
       case 'dot1q':
         return `If your switch is a 2960 or a 2950, uncheck “${CASILLA_DOT1Q}”: they only use 802.1Q and reject “switchport trunk encapsulation dot1q”.`
+      case 'ospf-varias-areas':
+        return `You use several areas (${c.areas.join(', ')}): the router becomes an ABR. Single-area OSPF only uses area 0.`
+      case 'ospf-area-no-cero':
+        return 'Single-area OSPF uses area 0 (the backbone).'
+      case 'ospf-ancho-de-banda':
+        return 'Set the same “auto-cost reference-bandwidth” on every OSPF router, or the metrics will not match.'
+      case 'ospf-sin-pasivas':
+        return `Without passive interfaces, the router also sends OSPF messages to the LANs, where no other router is listening. Check “${CASILLA_PASIVAS}” to avoid it.`
     }
   },
 }

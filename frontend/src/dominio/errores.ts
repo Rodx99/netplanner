@@ -14,6 +14,12 @@ export type Fallo =
   | { codigo: 'vlan-invalida'; nombre: string }
   | { codigo: 'vlan-reservada'; nombre: string; id: number }
   | { codigo: 'vlan-repetida'; nombre: string; otra: string; id: number }
+  | { codigo: 'router-id-invalido'; texto: string }
+  | { codigo: 'router-id-cero' }
+  | { codigo: 'ospf-proceso-invalido' }
+  | { codigo: 'pasiva-invalida'; texto: string }
+  | { codigo: 'pasiva-repetida'; interfaz: string }
+  | { codigo: 'redes-solapadas'; una: string; otra: string }
 
 /** `router` es la interfaz con las subinterfaces y `troncal`, el puerto del switch que va hacia ella. */
 export type CampoInterfaz = 'router' | 'troncal'

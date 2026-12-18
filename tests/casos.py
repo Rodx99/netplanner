@@ -21,6 +21,9 @@ INTERFACES = ["g0/0/0", "GigabitEthernet0/1", "gi1/0/1", "f0/24", "fastethernet 
 INTERFACES_MALAS = ["", "s0/0/0", "vlan1", "lo0", "x0/1", "g0/0/0.10", "constructor0"]
 DNS = ["", "8.8.8.8", "10.0.0.5"]
 DNS_MALOS = ["8.8.8", "256.1.1.1"]
+PASIVAS = ["g0/0/0.10", "Gi0/0/0.20", "fa0/1.30", "g0/0/0.4094", "g0/1", "s0/1/0", " g0/0/0.40 "]
+PASIVAS_MALAS = ["g0/0/0.0", "x0/1", "g0/0/0.", "g0/0/0.10.5", "g0/0/0.4294967296"]
+ROUTER_IDS_MALOS = ["0.0.0.0", "1.1.1", "256.1.1.1", "01.1.1.1", "", "1.1.1.1.1"]
 
 # Líneas de una sesión de consola: un archivo de configuración no las tiene.
 LINEAS_DE_CONSOLA = {"enable", "configure terminal", "end"}
@@ -76,6 +79,43 @@ def caso_al_azar(azar: Random) -> Caso:
             "dns": azar.choice(DNS_MALOS if azar.random() < 0.05 else DNS),
             "vlans": vlans,
             "dot1q": azar.random() < 0.5,
+        },
+    }
+
+
+def ospf_al_azar(azar: Random) -> Caso:
+    """Un OSPF como el que arma la página desde un plan, con datos malos de vez en cuando."""
+    while True:
+        try:
+            subredes = plan_del_caso(caso_al_azar(azar)).subredes
+            break
+        except ErrorDeDominio:
+            continue
+    redes: list[dict[str, Any]] = [
+        {"red": f"{azar.choice([s.red, s.primer_host])}/{s.prefijo}", "area": 0} for s in subredes
+    ]
+    if azar.random() < 0.15:
+        for r in redes:
+            r["area"] = azar.choice([0, 1, 2])
+    if azar.random() < 0.05:
+        redes.append(dict(azar.choice(redes)))
+    pasivas = azar.sample(PASIVAS, azar.randint(0, 4))
+    if azar.random() < 0.05:
+        pasivas.append(azar.choice(PASIVAS_MALAS))
+    if pasivas and azar.random() < 0.05:
+        pasivas.append(pasivas[0].upper())
+    router_id = str(IPv4Address(azar.getrandbits(32)))
+    if azar.random() < 0.08:
+        router_id = azar.choice(ROUTER_IDS_MALOS)
+    return {
+        "tipo": "ospf",
+        "ospf": {
+            "proceso": azar.choice([0, 65536]) if azar.random() < 0.05 else azar.randint(1, 65535),
+            "routerId": f" {router_id} " if azar.random() < 0.1 else router_id,
+            "redes": redes,
+            "pasivas": pasivas,
+            "anchoBandaReferencia": None if azar.random() < 0.7 else azar.randint(1, 100_000),
+            "rutaPorDefecto": azar.random() < 0.5,
         },
     }
 
@@ -138,6 +178,26 @@ def generar_configs(redes: list[SubredAsignada], opciones: dict[str, Any]) -> Co
     except (ErrorDeDominio, ValidationError):
         return None
     return {"router": [router, dhcp], "switch": [switch]}
+
+
+def generar_ospf_del_caso(caso: Caso) -> ConfigGenerada | None:
+    """El OSPF que genera la API para el caso; None si lo rechaza."""
+    o = caso["ospf"]
+    try:
+        return gen.generar_ospf(
+            m.ConfigOspf.model_validate(
+                {
+                    "proceso": o["proceso"],
+                    "router_id": o["routerId"],
+                    "redes": o["redes"],
+                    "pasivas": o["pasivas"],
+                    "ancho_banda_referencia": o["anchoBandaReferencia"],
+                    "ruta_por_defecto": o["rutaPorDefecto"],
+                }
+            )
+        )
+    except (ErrorDeDominio, ValidationError):
+        return None
 
 
 def archivo_de_configuracion(configs: list[ConfigGenerada], hostname: str | None = None) -> str:

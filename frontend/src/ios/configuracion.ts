@@ -47,6 +47,10 @@ export type Consejo =
   | { codigo: 'isl' }
   | { codigo: 'dot1q' }
   | { codigo: 'vlan-extendida' }
+  | { codigo: 'ospf-varias-areas'; areas: number[] }
+  | { codigo: 'ospf-area-no-cero' }
+  | { codigo: 'ospf-ancho-de-banda' }
+  | { codigo: 'ospf-sin-pasivas' }
 
 export interface Bloque {
   texto: string
@@ -138,6 +142,14 @@ export function configurar(
       ],
     },
   }
+}
+
+/** Las subinterfaces del router que dan a cada LAN, con el número de VLAN que les toca. */
+export function subinterfacesLan(subredes: readonly SubredAsignada[], opciones: OpcionesConfig): string[] {
+  const filas = filasVlan(subredes, opciones.vlans)
+  if (filas.length === 0) return []
+  const router = leerInterfaz('router', opciones.router)
+  return leerVlans(filas).map((id) => `${router}.${id}`)
 }
 
 function esEnlace(subred: SubredAsignada): boolean {
