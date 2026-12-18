@@ -2,6 +2,7 @@ import type { Fallo } from '../dominio/errores.ts'
 import type { Consejo } from '../ios/configuracion.ts'
 import type { Textos } from './es.ts'
 import { superindice } from './formato.ts'
+import { LIMITE_SUBREDES } from '../dominio/ipv6.ts'
 
 const numero = (n: number) => n.toLocaleString('en-US')
 
@@ -306,6 +307,18 @@ export const en: Textos = {
         return `Rule ${f.regla}: only tcp and udp filter by port.`
       case 'acl-puertos-invertidos':
         return `Rule ${f.regla}: the port range ${f.desde}-${f.hasta} is backwards.`
+      case 'ipv6-sin-prefijo':
+        return f.texto
+          ? `“${f.texto}” is missing the prefix length. Write it like 2001:db8:acad::/48.`
+          : 'Write the IPv6 prefix, like 2001:db8:acad::/48.'
+      case 'ipv6-invalida':
+        return `“${f.texto}” is not an IPv6 prefix. Write it like 2001:db8:acad::/48: up to eight groups of four hex digits and a prefix length from 0 to 128.`
+      case 'ipv6-nuevo-prefijo':
+        return f.desde > 128
+          ? 'A /128 is a single address: it cannot be split further.'
+          : `The new prefix length goes from /${f.desde} to /128.`
+      case 'ipv6-cantidad':
+        return `The count goes from 1 to ${numero(LIMITE_SUBREDES)}. Leave it empty to see the first ones.`
     }
   },
 

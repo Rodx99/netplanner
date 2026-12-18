@@ -4,13 +4,15 @@ Los usan la paridad (tests/paridad), que compara la página con la API, y la val
 (tests/ios_batfish), que lee esa configuración como lo haría un equipo Cisco.
 """
 
-from ipaddress import IPv4Address, IPv4Network
+from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network
 from random import Random
 from typing import Any
 
 from pydantic import ValidationError
 
+from netplanner.api.esquemas import Ipv6Request
 from netplanner.dominio.errores import ErrorDeDominio
+from netplanner.dominio.ipv6 import PlanIpv6, subdividir_ipv6
 from netplanner.dominio.vlsm import PlanVlsm, Requerimiento, SubredAsignada, planificar_vlsm
 from netplanner.ios import generador as gen
 from netplanner.ios import modelos as m
@@ -44,6 +46,35 @@ DIRECCIONES_ACL_MALAS = ["10.0.0", "10.0.0.0/33", "10.1.2.3/24", "", "10.0.0.0/2
 NOMBRES_ACL = ["WEB", "Bloqueo_TI", "acl.1", "A"]
 NOMBRES_ACL_MALOS = ["", "con espacio", "Ñandú", "-WEB", "x" * 33]
 COMENTARIOS_ACL = ["Ventas al servidor web", "Bloquea TI", "Regla 1 (prueba)", "a"]
+# Los bloques que definen el tipo y sus vecinos, para probar los bordes: fe00::/9 no es enlace local.
+BLOQUES_IPV6 = [
+    "2001:db8::/32",
+    "2001:db9::/32",
+    "fe80::/10",
+    "fec0::/10",
+    "fe00::/9",
+    "fc00::/7",
+    "fa00::/7",
+    "ff00::/8",
+    "fe00::/8",
+    "2000::/3",
+    "4000::/3",
+    "::/8",
+]
+PREFIJOS_IPV6_MALOS = [
+    "2001:db8::",
+    "2001:db8::/",
+    "fe80::%eth0/64",
+    "192.168.1.0/24",
+    "2001:db8:::/48",
+    "g::/16",
+    "2001:db8::/129",
+    "2001:db8::/+48",
+    "1:2:3:4:5:6:7:8:9/64",
+    "::01.2.3.4/120",
+]
+# Los extremos que quita str.strip() de Python, y el BOM, que no quita.
+ESPACIOS_IPV6 = ["", "", "", " ", "\t", "\n", "\x1c", "\x85", "\u3000", "\ufeff"]
 COMENTARIOS_ACL_MALOS = ["", "Ñandú", "tiene\nsalto", " empieza con espacio"]
 
 # Líneas de una sesión de consola: un archivo de configuración no las tiene.
@@ -139,6 +170,43 @@ def ospf_al_azar(azar: Random) -> Caso:
             "rutaPorDefecto": azar.random() < 0.5,
         },
     }
+
+
+def _escribir_ipv6(azar: Random, direccion: IPv6Address) -> str:
+    """La dirección como la escribe una persona: comprimida, completa, en mayúsculas o con IPv4 al final."""
+    forma = azar.randint(0, 3)
+    if forma == 0:
+        return direccion.compressed
+    if forma == 1:
+        return direccion.exploded.upper() if azar.random() < 0.5 else direccion.exploded
+    if forma == 2:
+        grupos = direccion.exploded.split(":")
+        return ":".join([*grupos[:6], str(IPv4Address(int(direccion) & 0xFFFF_FFFF))])
+    return direccion.compressed.upper()
+
+
+def ipv6_al_azar(azar: Random) -> Caso:
+    """Un prefijo de /16 a /64 para repartir en subredes de hasta /128, con datos malos de vez en cuando."""
+    largo = azar.randint(16, 64)
+    direccion = IPv6Address(azar.getrandbits(128))
+    if azar.random() < 0.4:  # dentro de un bloque con tipo o de su vecino
+        bloque = IPv6Network(azar.choice(BLOQUES_IPV6))
+        bits_libres = 128 - bloque.prefixlen
+        direccion = IPv6Address(int(bloque.network_address) | azar.getrandbits(bits_libres))
+        largo = max(largo, bloque.prefixlen)
+    if azar.random() < 0.5:  # sin bits de host, como lo escribe casi todo el mundo
+        direccion = IPv6Address(int(direccion) >> (128 - largo) << (128 - largo))
+    prefijo = f"{_escribir_ipv6(azar, direccion)}/{azar.choice([str(largo), str(largo), f'0{largo}'])}"
+    prefijo = azar.choice(ESPACIOS_IPV6) + prefijo + azar.choice(ESPACIOS_IPV6)
+    if azar.random() < 0.05:
+        prefijo = azar.choice(PREFIJOS_IPV6_MALOS)
+    nuevo = azar.randint(largo + 1, min(128, largo + azar.choice([1, 4, 8, 16, 64])))
+    if azar.random() < 0.05:
+        nuevo = azar.choice([0, largo, largo - 1, 129])
+    cantidad = None if azar.random() < 0.4 else azar.randint(1, 1024)
+    if azar.random() < 0.04:
+        cantidad = azar.choice([0, -1, 1025])
+    return {"tipo": "ipv6", "ipv6": {"prefijo": prefijo, "nuevoPrefijo": nuevo, "cantidad": cantidad}}
 
 
 def _direccion_acl(azar: Random) -> str:
@@ -263,6 +331,18 @@ def generar_ospf_del_caso(caso: Caso) -> ConfigGenerada | None:
                 }
             )
         )
+    except (ErrorDeDominio, ValidationError):
+        return None
+
+
+def subdividir_ipv6_del_caso(caso: Caso) -> PlanIpv6 | None:
+    """Las subredes IPv6 que da la API para el caso; None si lo rechaza."""
+    c = caso["ipv6"]
+    try:
+        pedido = Ipv6Request.model_validate(
+            {"prefijo": c["prefijo"], "nuevo_prefijo": c["nuevoPrefijo"], "cantidad": c["cantidad"]}
+        )
+        return subdividir_ipv6(pedido.prefijo, pedido.nuevo_prefijo, pedido.cantidad)
     except (ErrorDeDominio, ValidationError):
         return None
 

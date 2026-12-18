@@ -3,6 +3,7 @@ import type { Explicacion } from '../dominio/explicacion.ts'
 import type { SubredAsignada } from '../dominio/vlsm.ts'
 import type { Consejo, Enlace } from '../ios/configuracion.ts'
 import { superindice } from './formato.ts'
+import { LIMITE_SUBREDES } from '../dominio/ipv6.ts'
 
 const numero = (n: number) => n.toLocaleString('es-BO')
 // La casilla y los consejos que la nombran usan el mismo texto.
@@ -309,6 +310,18 @@ export const es = {
         return `Regla ${f.regla}: solo tcp y udp filtran por puerto.`
       case 'acl-puertos-invertidos':
         return `Regla ${f.regla}: el rango de puertos ${f.desde}-${f.hasta} está al revés.`
+      case 'ipv6-sin-prefijo':
+        return f.texto
+          ? `A «${f.texto}» le falta el prefijo. Escríbelo como 2001:db8:acad::/48.`
+          : 'Escribe el prefijo IPv6, por ejemplo 2001:db8:acad::/48.'
+      case 'ipv6-invalida':
+        return `«${f.texto}» no es un prefijo IPv6. Escríbelo como 2001:db8:acad::/48: hasta ocho grupos de cuatro cifras hexadecimales y un prefijo de 0 a 128.`
+      case 'ipv6-nuevo-prefijo':
+        return f.desde > 128
+          ? 'Un /128 es una sola dirección: no se puede dividir más.'
+          : `El nuevo prefijo va de /${f.desde} a /128.`
+      case 'ipv6-cantidad':
+        return `La cantidad va de 1 a ${numero(LIMITE_SUBREDES)}. Déjala vacía para ver las primeras.`
     }
   },
 

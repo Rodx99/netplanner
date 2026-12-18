@@ -28,8 +28,10 @@ from tests.casos import (
     generar_acl_del_caso,
     generar_configs,
     generar_ospf_del_caso,
+    ipv6_al_azar,
     ospf_al_azar,
     plan_del_caso,
+    subdividir_ipv6_del_caso,
     subredes_con_vlan,
 )
 
@@ -203,3 +205,42 @@ def test_acl_igual_que_la_api() -> None:
     # Que haya de todo: listas que salen y reglas tapadas que avisar.
     assert generadas > CASOS * 0.5
     assert tapadas > CASOS * 0.1
+
+
+TIPOS_IPV6 = {
+    "documentación": "documentacion",
+    "enlace local": "enlace-local",
+    "ULA (privada)": "ula",
+    "multicast": "multicast",
+    "unicast global": "unicast-global",
+    "otro": "otro",
+}
+
+
+@pytest.mark.skipif(NODE is None, reason="hace falta Node.js 22.18 o superior")
+def test_ipv6_igual_que_la_api() -> None:
+    azar = Random(SEMILLA + 3)  # noqa: S311 - datos de prueba, no secretos
+    casos = [ipv6_al_azar(azar) for _ in range(CASOS)]
+
+    resultados = _de_la_pagina(casos)
+
+    resueltos = truncados = 0
+    for caso, resultado in zip(casos, resultados, strict=True):
+        esperado = subdividir_ipv6_del_caso(caso)
+        referencia: Any = "rechazado"
+        if esperado is not None:
+            referencia = {
+                "prefijo": esperado.prefijo,
+                "nuevoPrefijo": esperado.nuevo_prefijo,
+                "tipo": TIPOS_IPV6[esperado.tipo],
+                # Como texto: un total de hasta 2**128 no entra en un número de JSON para JavaScript.
+                "totalSubredes": str(esperado.total_subredes),
+                "subredes": esperado.subredes,
+                "truncado": esperado.truncado,
+            }
+        obtenido = "rechazado" if "fallo" in resultado["plan"] else resultado["plan"]
+        assert obtenido == referencia, caso
+        resueltos += esperado is not None
+        truncados += esperado is not None and esperado.truncado
+    assert resueltos > CASOS * 0.6
+    assert truncados > CASOS * 0.1

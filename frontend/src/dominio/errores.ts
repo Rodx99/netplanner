@@ -33,6 +33,11 @@ export type Fallo =
   | { codigo: 'acl-hasta-sin-puerto'; regla: number }
   | { codigo: 'acl-puerto-sin-tcp-udp'; regla: number }
   | { codigo: 'acl-puertos-invertidos'; regla: number; desde: number; hasta: number }
+  | { codigo: 'ipv6-sin-prefijo'; texto: string }
+  | { codigo: 'ipv6-invalida'; texto: string }
+  /** `desde` es el primer prefijo nuevo válido; 129 si el prefijo ya es un /128. */
+  | { codigo: 'ipv6-nuevo-prefijo'; desde: number }
+  | { codigo: 'ipv6-cantidad' }
 
 /** Una ACL estándar filtra solo por origen; una extendida, por protocolo, origen, destino y puerto. */
 export type TipoAcl = 'estandar' | 'extendida'
