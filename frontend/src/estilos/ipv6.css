@@ -63,6 +63,8 @@
   overflow-wrap: anywhere;
 }
 
+/* Angosta: solo el número y la subred. */
 .seccion-ipv6 table {
-  max-width: 32rem;
+  width: auto;
+  min-width: min(100%, 20rem);
 }

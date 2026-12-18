@@ -25,6 +25,7 @@ export const en: Textos = {
   cabecera: {
     subtitulo: 'VLSM plan',
     subtituloIpv6: 'IPv6 subnets',
+    descripcionIpv6: 'Type an IPv6 prefix and see which subnets it splits into and how many there are.',
     descripcion: 'Type your exercise to see the subnets, the step-by-step math and the configuration for Packet Tracer.',
     idioma: 'Language',
   },
@@ -193,10 +194,10 @@ export const en: Textos = {
     nuevo: 'New prefix length',
     cantidad: 'How many to show (optional)',
     cantidadDeMuestra: `Up to ${numero(LIMITE_SUBREDES)}`,
-    red: 'Prefix',
+    red: 'Prefix to split',
     tipo: 'Address type',
     tipos: {
-      documentacion: 'Documentation (2001:db8::/32, for examples and labs)',
+      documentacion: 'Documentation (2001:db8::/32)',
       'enlace-local': 'Link-local (fe80::/10)',
       ula: 'ULA, private (fc00::/7)',
       multicast: 'Multicast (ff00::/8)',

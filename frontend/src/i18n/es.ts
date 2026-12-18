@@ -25,6 +25,7 @@ export const es = {
   cabecera: {
     subtitulo: 'Plan VLSM',
     subtituloIpv6: 'Subredes IPv6',
+    descripcionIpv6: 'Escribe un prefijo IPv6 y mira en qué subredes se divide y cuántas hay.',
     descripcion: 'Escribe tu ejercicio y mira las subredes, la cuenta paso a paso y la configuración para Packet Tracer.',
     idioma: 'Idioma',
   },
@@ -196,10 +197,10 @@ export const es = {
     nuevo: 'Nuevo prefijo',
     cantidad: 'Cuántas mostrar (opcional)',
     cantidadDeMuestra: `Hasta ${numero(LIMITE_SUBREDES)}`,
-    red: 'Prefijo',
+    red: 'Prefijo a dividir',
     tipo: 'Tipo de dirección',
     tipos: {
-      documentacion: 'Documentación (2001:db8::/32, para ejemplos y laboratorios)',
+      documentacion: 'Documentación (2001:db8::/32)',
       'enlace-local': 'Enlace local (fe80::/10)',
       ula: 'ULA, privada (fc00::/7)',
       multicast: 'Multicast (ff00::/8)',

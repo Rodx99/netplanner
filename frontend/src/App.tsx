@@ -99,7 +99,7 @@ export default function App() {
           onCambiar={(herramienta) => despachar({ tipo: 'elegirHerramienta', herramienta })}
         />
         <SelectorIdioma />
-        <p>{t.cabecera.descripcion}</p>
+        <p>{sesion.herramienta === 'ipv6' ? t.cabecera.descripcionIpv6 : t.cabecera.descripcion}</p>
       </header>
       {sesion.herramienta === 'ipv6' ? (
         <main className="disposicion-ipv6">
