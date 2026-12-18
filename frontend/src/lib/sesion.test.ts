@@ -180,16 +180,53 @@ describe('reducir', () => {
     expect(reducir(otra, { tipo: 'volver' }).respuestas[0].primer).toBe('10.0.0.1')
   })
 
+  it('lo comprobado sigue al pasar a resolver y volver, al traducir y al volver de otro link', () => {
+    const practicando = reducir(sesionInicial(''), { tipo: 'cambiarModo', modo: 'practicar' })
+    const respondida = reducir(practicando, { tipo: 'responder', indice: 0, respuesta: { ...VACIA, red: '192.168.10.0/25' } })
+    const comprobada = reducir(respondida, { tipo: 'comprobar' })
+    const cambiarModo = (sesion: typeof comprobada, modo: 'resolver' | 'practicar') =>
+      reducir(sesion, { tipo: 'cambiarModo', modo })
+
+    expect(comprobada.comprobacion?.respuestas[0].red).toBe('192.168.10.0/25')
+    expect(cambiarModo(cambiarModo(comprobada, 'resolver'), 'practicar').comprobacion).toEqual(comprobada.comprobacion)
+    expect(reducir(comprobada, { tipo: 'traducir', ejemplo: en.ejemplo }).comprobacion).toEqual(comprobada.comprobacion)
+    const otra = reducir(comprobada, { tipo: 'abrir', hash: '#red=10.0.0.0/24&s=5:Otra&modo=practica', ejemplo: es.ejemplo })
+    expect(otra.comprobacion).toBeNull()
+    expect(reducir(otra, { tipo: 'volver' }).comprobacion).toEqual(comprobada.comprobacion)
+  })
+
+  it('cada comprobación cuenta aparte, aunque dé lo mismo que la anterior', () => {
+    const practicando = sesionInicial('#red=10.0.0.0/24&s=50:Aula&modo=practica')
+    const una = reducir(practicando, { tipo: 'comprobar' })
+
+    expect(reducir(una, { tipo: 'comprobar' }).comprobacion?.vez).toBe((una.comprobacion?.vez ?? 0) + 1)
+  })
+
+  it('si se respondió el ejercicio de un link y llega otro, volver lleva a esas respuestas y después al de la persona', () => {
+    const propia = sesionInicial('#red=10.0.0.0/24&s=50:Aula')
+    const abrir = (hash: string) => ({ tipo: 'abrir', hash, ejemplo: es.ejemplo }) as const
+    const segunda = reducir(propia, abrir('#red=10.0.0.0/24&s=5:Otra&modo=practica'))
+    const respondida = reducir(segunda, { tipo: 'responder', indice: 0, respuesta: { ...VACIA, primer: '10.0.0.1' } })
+    const tercera = reducir(respondida, abrir('#red=172.16.0.0/16&s=9:Lab'))
+
+    const vuelta = reducir(tercera, { tipo: 'volver' })
+
+    expect(vuelta.respuestas[0].primer).toBe('10.0.0.1')
+    expect(reducir(vuelta, { tipo: 'volver' }).calculado).toEqual(propia.calculado)
+  })
+
   it('calcular o sortear otro ejercicio borra las respuestas y lo que se había revelado', () => {
     const practicando = sesionInicial('#red=10.0.0.0/24&s=50:Aula&modo=practica')
     const respondida = reducir(reducir(practicando, { tipo: 'responder', indice: 0, respuesta: { ...VACIA, red: 'x' } }), {
       tipo: 'revelar',
     })
+    const comprobada = reducir(respondida, { tipo: 'comprobar' })
     const nuevo = ejercicio('172.16.0.0/24', ['Sala', '20'])
 
     for (const accion of [{ tipo: 'calcular', ejercicio: nuevo }, { tipo: 'azar', ejercicio: nuevo }] as const) {
-      const despues = reducir(respondida, accion)
+      const despues = reducir(comprobada, accion)
       expect(despues.respuestas).toEqual([])
+      expect(despues.comprobacion).toBeNull()
       expect(despues.revelado).toBe(false)
       expect(despues.modo).toBe('practicar')
       expect(despues.calculado).toEqual(nuevo)
@@ -202,9 +239,12 @@ describe('reducir', () => {
     const practicando = sesionInicial('#red=10.0.0.0/24&s=50:Aula&modo=practica')
     const respondida = reducir(practicando, { tipo: 'responder', indice: 0, respuesta: { ...VACIA, red: '10.0.0.0/26' } })
 
-    const otraVez = reducir(respondida, { tipo: 'calcular', ejercicio: ejercicio('10.0.0.0/24', ['Aula', '50']) })
+    const comprobada = reducir(respondida, { tipo: 'comprobar' })
+
+    const otraVez = reducir(comprobada, { tipo: 'calcular', ejercicio: ejercicio('10.0.0.0/24', ['Aula', '50']) })
 
     expect(otraVez.respuestas[0].red).toBe('10.0.0.0/26')
+    expect(otraVez.comprobacion).toEqual(comprobada.comprobacion)
   })
 
   it('abrir el mismo ejercicio escrito de otra forma no borra las respuestas', () => {

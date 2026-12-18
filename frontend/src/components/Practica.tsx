@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, type FormEvent } from 'react'
 import type { SubredAsignada } from '../dominio/vlsm'
 import { useIdioma } from '../i18n/contexto'
 import { colorDeSubred } from '../lib/colores'
-import { corregir, RESPUESTA_VACIA, type Respuesta } from '../practica/corregir'
+import type { Comprobacion } from '../lib/sesion'
+import { corregir, pista, RESPUESTA_VACIA, type Respuesta } from '../practica/corregir'
 
 const CAMPOS = ['red', 'primer', 'ultimo', 'broadcast'] as const
 type Campo = (typeof CAMPOS)[number]
@@ -14,18 +15,20 @@ interface Props {
   subredes: SubredAsignada[]
   respuestas: Respuesta[]
   revelado: boolean
+  /** Lo escrito al tocar "Comprobar": si un campo cambia después, pierde su marca hasta volver a comprobar. */
+  comprobacion: Comprobacion | null
   onResponder: (indice: number, respuesta: Respuesta) => void
+  onComprobar: () => void
   onRevelar: () => void
   onAzar: () => void
 }
 
 /** Cada subred del plan, en su orden, con cuatro campos para escribir la cuenta y comprobarla. */
-export function Practica({ red, subredes, respuestas, revelado, onResponder, onRevelar, onAzar }: Props) {
+export function Practica(props: Props) {
+  const { red, subredes, respuestas, revelado, comprobacion, onResponder, onComprobar, onRevelar, onAzar } = props
   const { t } = useIdioma()
   const textos = t.practica
   const id = useId()
-  // Lo escrito al tocar "Comprobar": si un campo cambia después, pierde su marca hasta volver a comprobar.
-  const [comprobadas, setComprobadas] = useState<Respuesta[] | null>(null)
   // "Ver respuestas" desaparece al usarlo: el teclado pasa al aviso, que además el lector de pantalla lee.
   const avisoRevelado = useRef<HTMLParagraphElement>(null)
   const enfocarAviso = useRef(false)
@@ -35,6 +38,7 @@ export function Practica({ red, subredes, respuestas, revelado, onResponder, onR
     avisoRevelado.current?.focus()
   }, [revelado])
   const respuesta = (i: number) => respuestas[i] ?? RESPUESTA_VACIA
+  const comprobadas = comprobacion?.respuestas
   const notas = comprobadas && subredes.map((subred, i) => corregir(subred, comprobadas[i] ?? RESPUESTA_VACIA))
   const bien = notas ? notas.flatMap((nota) => CAMPOS.filter((c) => nota[c] === 'bien')).length : 0
 
@@ -46,7 +50,13 @@ export function Practica({ red, subredes, respuestas, revelado, onResponder, onR
 
   const comprobar = (evento: FormEvent) => {
     evento.preventDefault()
-    setComprobadas(subredes.map((_, i) => respuesta(i)))
+    onComprobar()
+  }
+
+  const textoDeLaNota = (subred: SubredAsignada, i: number, campo: Campo, nota: 'bien' | 'mal') => {
+    if (nota === 'bien') return textos.bien
+    const motivo = pista(subred, campo, respuesta(i)[campo])
+    return motivo === null ? textos.mal : textos.pistas[motivo]
   }
 
   return (
@@ -89,7 +99,7 @@ export function Practica({ red, subredes, respuestas, revelado, onResponder, onR
                         {marcada && (
                           <span id={`${idCampo}-nota`} className={`nota ${nota}`}>
                             <span aria-hidden="true">{nota === 'bien' ? '✓ ' : '✗ '}</span>
-                            {nota === 'bien' ? textos.bien : textos.mal}
+                            {textoDeLaNota(subred, i, campo, nota)}
                           </span>
                         )}
                       </div>
@@ -121,7 +131,10 @@ export function Practica({ red, subredes, respuestas, revelado, onResponder, onR
           </button>
         </div>
         <p className="resultado-practica" role="status">
-          {notas ? textos.resultado(bien, subredes.length * CAMPOS.length) : ''}
+          {/* Un elemento nuevo en cada comprobación: así se anuncia otra vez aunque el texto sea el mismo. */}
+          {notas && comprobacion && (
+            <span key={comprobacion.vez}>{textos.resultado(bien, subredes.length * CAMPOS.length)}</span>
+          )}
         </p>
         {revelado && (
           <p ref={avisoRevelado} className="ayuda" tabIndex={-1}>

@@ -99,3 +99,12 @@ describe.each([['español', es], ['inglés', en]])('mensajes en %s', (_, t) => {
     expect(t.configuracion.enlace({ nombre: 'DATO', primera: '1', segunda: '2', mascara: '3' })).toMatch(/^[«“]DATO[»”]/)
   })
 })
+
+describe('las marcas de la práctica', () => {
+  it.each([es, en])('no repiten la palabra del botón Comprobar, para no confundirse con él', (textos) => {
+    const boton = textos.practica.comprobar.toLowerCase()
+    for (const marca of [textos.practica.mal, ...Object.values(textos.practica.pistas)]) {
+      expect(marca.toLowerCase()).not.toContain(boton)
+    }
+  })
+})

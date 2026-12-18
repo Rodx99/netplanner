@@ -20,11 +20,19 @@ export interface Sesion {
   respuestas: Respuesta[]
   /** Quien practica pidió ver las respuestas. */
   revelado: boolean
+  /** Lo que había escrito al tocar "Comprobar". Sigue al pasar a Resolver y volver, y al traducir. */
+  comprobacion: Comprobacion | null
   /**
    * El ejercicio que había antes de que llegara otro por la dirección de la página. Una página que abrió NetPlanner
    * puede cambiarle esa dirección: no se puede impedir, pero así se ve y se puede volver atrás.
    */
   anterior: Sesion | null
+}
+
+export interface Comprobacion {
+  respuestas: Respuesta[]
+  /** Cuenta las veces que se comprobó, para avisar de nuevo aunque el resultado sea el mismo. */
+  vez: number
 }
 
 export type Accion =
@@ -37,6 +45,7 @@ export type Accion =
   | { tipo: 'cambiarModo'; modo: Modo }
   | { tipo: 'responder'; indice: number; respuesta: Respuesta }
   | { tipo: 'revelar' }
+  | { tipo: 'comprobar' }
   /** Un ejercicio sorteado: se calcula y el formulario empieza de nuevo con él. */
   | { tipo: 'azar'; ejercicio: Ejercicio }
 
@@ -55,6 +64,7 @@ export function sesionInicial(hash: string, ejemplo: Ejercicio, numero = 0): Ses
     modo,
     respuestas: [],
     revelado: false,
+    comprobacion: null,
     anterior: null,
   }
 }
@@ -68,8 +78,10 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
       const igual = hash !== null && !estaDesactualizada(sesion) && hash === hashCompleto(sesion)
       // El mismo ejercicio, aunque venga escrito de otra forma: no se pierde nada, ni las respuestas.
       if (igual) return { ...sesion, linkDanado: nueva.linkDanado }
-      // Se guarda el de la persona: si llegan varios seguidos, se sigue pudiendo volver a él.
-      return { ...nueva, anterior: sesion.anterior ?? { ...sesion, anterior: null } }
+      // Se guarda el de la persona: si llegan varios seguidos, se sigue pudiendo volver a él. Si respondió el que
+      // llegó por un link, ese también es suyo: se guarda con el anterior, para volver a uno y después al otro.
+      const propia = sesion.anterior === null || conRespuestas(sesion)
+      return { ...nueva, anterior: propia ? sesion : sesion.anterior }
     }
     case 'traducir': {
       if (accion.ejemplo === sesion.ejemplo) return sesion
@@ -83,6 +95,7 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
         modo: sesion.modo,
         respuestas: sesion.respuestas,
         revelado: sesion.revelado,
+        comprobacion: sesion.comprobacion,
         anterior: sesion.anterior,
       }
     }
@@ -99,6 +112,7 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
         resultado: resolver(accion.ejercicio),
         respuestas: mismo ? sesion.respuestas : [],
         revelado: mismo && sesion.revelado,
+        comprobacion: mismo ? sesion.comprobacion : null,
         anterior: null,
       }
     }
@@ -108,6 +122,7 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
         numero: sesion.numero + 1,
         respuestas: [],
         revelado: false,
+        comprobacion: null,
       }
     case 'cambiarModo':
       return { ...sesion, modo: accion.modo }
@@ -119,13 +134,21 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
     }
     case 'revelar':
       return { ...sesion, revelado: true }
+    case 'comprobar':
+      return { ...sesion, comprobacion: { respuestas: sesion.respuestas, vez: (sesion.comprobacion?.vez ?? 0) + 1 } }
     case 'configurar':
       return { ...sesion, opciones: accion.opciones }
     case 'volver':
       if (sesion.anterior === null) return sesion
-      // El ejemplo va en el idioma de ahora, por si se cambió mientras se veía el aviso.
-      return { ...sesion.anterior, ejemplo: sesion.ejemplo, numero: sesion.numero + 1, anterior: null }
+      // El ejemplo va en el idioma de ahora, por si se cambió mientras se veía el aviso. Si el anterior también
+      // llegó por un link, conserva el suyo y el aviso sigue.
+      return { ...sesion.anterior, ejemplo: sesion.ejemplo, numero: sesion.numero + 1 }
   }
+}
+
+/** Quien practica escribió algo en este ejercicio. */
+function conRespuestas({ respuestas }: Sesion): boolean {
+  return respuestas.some((respuesta) => Object.values(respuesta).some((texto) => texto.trim() !== ''))
 }
 
 /** El plan en pantalla ya no corresponde a lo que está escrito. */

@@ -133,7 +133,9 @@ export default function App() {
                   subredes={plan.subredes}
                   respuestas={sesion.respuestas}
                   revelado={sesion.revelado}
+                  comprobacion={sesion.comprobacion}
                   onResponder={(indice, respuesta) => despachar({ tipo: 'responder', indice, respuesta })}
+                  onComprobar={() => despachar({ tipo: 'comprobar' })}
                   onRevelar={() => despachar({ tipo: 'revelar' })}
                   onAzar={sortear}
                 />

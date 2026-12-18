@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '../App'
@@ -57,6 +57,41 @@ describe('modo práctica', () => {
     expect(campo('Broadcast')).not.toHaveAccessibleDescription()
     await usuario.click(screen.getByRole('button', { name: 'Comprobar' }))
     expect(campo('Broadcast')).toHaveAccessibleDescription('Bien')
+  })
+
+  it('la marca dice qué revisar cuando el error es típico', async () => {
+    const usuario = abrir(VENTAS)
+    await usuario.type(campo('Red con prefijo'), '192.168.10.0')
+    await usuario.type(campo('Último host'), '192.168.10.63')
+
+    await usuario.click(screen.getByRole('button', { name: 'Comprobar' }))
+
+    expect(campo('Red con prefijo')).toHaveAccessibleDescription('Falta el prefijo o la máscara')
+    expect(campo('Último host')).toHaveAccessibleDescription('Esa es la de broadcast')
+  })
+
+  it('las marcas siguen al pasar a resolver y volver a practicar', async () => {
+    const usuario = abrir(VENTAS)
+    await usuario.type(campo('Broadcast'), '192.168.10.63')
+    await usuario.click(screen.getByRole('button', { name: 'Comprobar' }))
+
+    await usuario.click(screen.getByRole('button', { name: 'Resolver' }))
+    await usuario.click(screen.getByRole('button', { name: 'Practicar' }))
+
+    expect(campo('Broadcast')).toHaveAccessibleDescription('Bien')
+    expect(screen.getByText('1 de 4 bien')).toBeInTheDocument()
+  })
+
+  it('cada comprobación se vuelve a anunciar, aunque dé lo mismo que la anterior', async () => {
+    const usuario = abrir(VENTAS)
+    const estado = () => within(screen.getByRole('region', { name: 'Practica la cuenta' })).getByRole('status')
+    await usuario.click(screen.getByRole('button', { name: 'Comprobar' }))
+    const primero = estado().firstElementChild
+
+    await usuario.click(screen.getByRole('button', { name: 'Comprobar' }))
+
+    expect(estado().firstElementChild).toHaveTextContent('0 de 4 bien')
+    expect(estado().firstElementChild).not.toBe(primero)
   })
 
   it('muestra la red que hay que dividir', () => {
