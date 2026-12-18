@@ -12,6 +12,7 @@ describe('crearHash', () => {
     const hash = crearHash({
       ejercicio: ejercicio('192.168.10.0/24', ['TI', '100'], ['Sala de profesores', '50']),
       opciones: OPCIONES_INICIALES,
+      modo: 'resolver',
     })
 
     expect(hash).toBe('#red=192.168.10.0/24&s=100:TI&s=50:Sala+de+profesores')
@@ -21,6 +22,7 @@ describe('crearHash', () => {
     const hash = crearHash({
       ejercicio: ejercicio('10.0.0.0/24', ['A', '5']),
       opciones: { ...OPCIONES_INICIALES, router: 'g0/0', dns: '8.8.8.8', vlans: new Map([['A', '99']]) },
+      modo: 'resolver',
     })
 
     expect(hash).toBe('#red=10.0.0.0/24&s=5:A&v=99:A&router=g0/0&dns=8.8.8.8')
@@ -38,15 +40,25 @@ describe('leerHash', () => {
         vlans: new Map([['R&D: piso 2', '15'], ['Administración', '']]),
         dot1q: true,
       },
+      modo: 'practicar',
     }
 
     expect(leerHash(crearHash(compartido))).toEqual(compartido)
+  })
+
+  it('modo=practica viaja en el link y sin modo abre en resolver', () => {
+    const practica = crearHash({ ejercicio: ejercicio('10.0.0.0/24', ['A', '5']), opciones: OPCIONES_INICIALES, modo: 'practicar' })
+
+    expect(practica).toBe('#red=10.0.0.0/24&s=5:A&modo=practica')
+    expect(leerHash(practica)).toMatchObject({ modo: 'practicar' })
+    expect(leerHash('#red=10.0.0.0/24&s=5:A')).toMatchObject({ modo: 'resolver' })
   })
 
   it('enc=1 viaja en el link y un link viejo abre sin dot1q', () => {
     const conDot1q = crearHash({
       ejercicio: ejercicio('10.0.0.0/24', ['A', '5']),
       opciones: { ...OPCIONES_INICIALES, dot1q: true },
+      modo: 'resolver',
     })
 
     expect(conDot1q).toBe('#red=10.0.0.0/24&s=5:A&enc=1')
@@ -58,6 +70,7 @@ describe('leerHash', () => {
     expect(leerHash('#red=10.0.0.0/24&s=5:A')).toEqual({
       ejercicio: ejercicio('10.0.0.0/24', ['A', '5']),
       opciones: OPCIONES_INICIALES,
+      modo: 'resolver',
     })
   })
 
@@ -88,6 +101,7 @@ describe('leerHash', () => {
     ['un nombre larguísimo', `#red=10.0.0.0/24&s=5:${'a'.repeat(61)}`],
     ['una opción larguísima', `#red=10.0.0.0/24&s=5:A&dns=${'1'.repeat(51)}`],
     ['un enc que no es 1', '#red=10.0.0.0/24&s=5:A&enc=si'],
+    ['un modo que no existe', '#red=10.0.0.0/24&s=5:A&modo=examen'],
     ['demasiadas subredes', `#red=10.0.0.0/8${'&s=5:A'.repeat(257)}`],
     ['demasiadas VLAN', `#red=10.0.0.0/8&s=5:A${'&v=9:A'.repeat(257)}`],
     ['un salto de línea en un nombre', '#red=10.0.0.0/24&s=5:A%0Areload'],

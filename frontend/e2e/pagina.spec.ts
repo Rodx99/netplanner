@@ -175,3 +175,22 @@ test('si otra página cambia el ejercicio, avisa y deja volver', async ({ page }
   // El botón desaparece al volver: el teclado sigue en los resultados y no salta al principio.
   expect(await page.evaluate(() => document.activeElement?.closest('.resultados') !== null)).toBe(true)
 })
+
+test('se practica en el celular', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#red=192.168.10.0/24&s=50:Ventas&modo=practica')
+  await expect(page.getByRole('table', { name: 'Subredes asignadas' })).toHaveCount(0)
+
+  const respuestas: [string, string][] = [
+    ['Red con prefijo', '192.168.10.0/26'],
+    ['Primer host', '192.168.10.1'],
+    ['Último host', '192.168.10.62'],
+    ['Broadcast', '192.168.10.63'],
+  ]
+  for (const [campo, valor] of respuestas) await page.getByLabel(`${campo} de Ventas`).fill(valor)
+  await page.getByRole('button', { name: 'Comprobar' }).click()
+
+  await expect(page.locator('.nota.bien')).toHaveCount(4)
+  await expect(page.getByText('4 de 4 bien')).toBeVisible()
+  expect(await sobraDelDocumento(page)).toBeLessThanOrEqual(0)
+})

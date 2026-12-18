@@ -12,6 +12,7 @@
   --acento-suave: #e8eefc;
   --error: #b91c1c;
   --error-fondo: #fdecec;
+  --bien: #15803d;
   --libre: #e7eaee;
   --libre-raya: #d3d8df;
   --radio: 10px;
@@ -42,6 +43,7 @@
     --acento-suave: #1c2a45;
     --error: #f87171;
     --error-fondo: #2a1618;
+    --bien: #4ade80;
     --libre: #232c37;
     --libre-raya: #2e3946;
   }

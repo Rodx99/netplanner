@@ -1,0 +1,95 @@
+/* ---------- Modo práctica ---------- */
+
+.selector-modo {
+  justify-self: start;
+}
+
+.red-practica {
+  margin: -4px 0 14px;
+  font-size: 0.9375rem;
+}
+
+.red-practica strong {
+  font-family: var(--mono);
+}
+
+.subredes-practica {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.subredes-practica fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.subredes-practica legend {
+  padding: 0 6px;
+  margin: 0;
+  color: var(--texto);
+  font-size: 0.9375rem;
+}
+
+.subredes-practica .hosts {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.campos-practica {
+  display: grid;
+  /* Dos columnas como mucho (de a pares queda prolijo) y una sola si no entran dos de 12rem, el ancho de la red más larga. */
+  grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 12rem), calc((100% - 12px) / 2)), 1fr));
+  gap: 10px 12px;
+  margin-top: 6px;
+}
+
+.nota {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.nota.bien {
+  color: var(--bien);
+}
+
+.nota.mal {
+  color: var(--error);
+}
+
+.acciones-practica {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+
+/* Queda en la página aunque esté vacío: así el lector de pantalla anuncia el resultado al comprobar. */
+.resultado-practica {
+  margin-top: 10px;
+  font-weight: 600;
+}
+
+.resultado-practica:empty {
+  margin-top: 0;
+}
+
+.practica .ayuda:last-child {
+  margin-top: 6px;
+}
+
+/* En el celular, un campo por fila y a todo el ancho: en dos columnas se cortaban las direcciones largas. */
+@media (max-width: 480px) {
+  .subredes-practica fieldset {
+    padding: 8px 12px 12px;
+  }
+
+  .campos-practica {
+    grid-template-columns: 1fr;
+  }
+}

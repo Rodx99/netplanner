@@ -21,9 +21,15 @@ no server. The page is available in English and Spanish. Try it live: <https://r
   u otro que también admite ISL, una casilla agrega `switchport trunk encapsulation dot1q`, que esos equipos piden
   antes de aceptar el modo troncal.
 - **Consejos:** avisa, por ejemplo, si una subred queda llena y el router le quita lugar a un equipo.
-- **Link para compartir:** el ejercicio viaja dentro del link, sin cuentas ni servidor.
+- **Modo práctica:** oculta las respuestas y deja escribir la red, el primer y el último host y el broadcast de cada
+  subred. "Comprobar" marca cada dato bien o mal (acepta el prefijo o la máscara y espacios de más), "Ver respuestas"
+  muestra el plan y "Ejercicio al azar" arma uno nuevo.
+- **Link para compartir:** el ejercicio viaja dentro del link, sin cuentas ni servidor. Con `modo=practica` abre con
+  las respuestas ocultas.
 
 ![Cuenta paso a paso y configuración para Packet Tracer](docs/configuracion.png)
+
+![Modo práctica: cada subred con sus cuatro campos y la corrección](docs/practica.png)
 
 El repositorio incluye además una **API REST en Python** para usar los mismos cálculos desde otros programas. Suma
 IPv6, detección de redes solapadas, OSPF y ACL.
@@ -226,7 +232,6 @@ De la interfaz y el despliegue:
 ## Próximos pasos
 
 - Validar las configuraciones generadas en Packet Tracer.
-- Un modo para practicar, con las respuestas ocultas.
 - Llevar a la página IPv6, OSPF y ACL, que hoy solo están en la API.
 - Más generadores: rutas estáticas, seguridad de puertos y SLAAC/DHCPv6.
 
