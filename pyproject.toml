@@ -14,6 +14,9 @@ dependencies = [
 ]
 
 [dependency-groups]
+batfish = [
+    "pybatfish>=2026.9.17.3748",
+]
 dev = [
     "httpx2>=2.18.1",
     "mypy>=2.4.1",
@@ -32,6 +35,7 @@ packages = ["src/netplanner"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
+markers = ["batfish: lee la configuración generada con Batfish (necesita BATFISH_HOST)"]
 
 [tool.coverage.run]
 source = ["netplanner"]
@@ -57,3 +61,8 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
+
+# pybatfish solo está en el grupo batfish y no trae tipos.
+[[tool.mypy.overrides]]
+module = ["pybatfish.*"]
+ignore_missing_imports = true

@@ -48,8 +48,28 @@ jobs:
           npx playwright install --with-deps chromium
           npm run test:e2e
 
+  # La configuración generada, leída por Batfish con la gramática de los equipos Cisco.
+  ios:
+    runs-on: ubuntu-latest
+    services:
+      batfish:
+        image: batfish/batfish
+        ports:
+          - 9996:9996
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Esperar a Batfish
+        run: timeout 180 bash -c 'until curl -sf localhost:9996/v2/version; do sleep 3; done'
+      - name: Configuración leída por Batfish
+        env:
+          BATFISH_HOST: localhost
+        run: |
+          uv sync --locked --group batfish
+          uv run pytest -m batfish -v
+
   publicar:
-    needs: pruebas
+    needs: [pruebas, ios]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:

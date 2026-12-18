@@ -127,21 +127,33 @@ hace falta si otra web llama a la API. Para cambiarla, copia `.env.example` a `.
 ## Pruebas
 
 ```bash
-uv run pytest --cov      # 120 pruebas, cobertura mínima exigida: 90 %
+uv run pytest --cov      # 120 pruebas (las 2 de Batfish se saltan), cobertura mínima exigida: 90 %
 uv run ruff check src tests
 uv run mypy src tests
 
 cd frontend
-npm run test:coverage    # 278 pruebas, cobertura mínima exigida: 80 %
+npm run test:coverage    # 286 pruebas, cobertura mínima exigida: 80 %
 npm run typecheck
 npm run lint
 npx playwright install chromium
-npm run test:e2e         # 12 pruebas en un navegador real, en tamaño celular y computadora
+npm run test:e2e         # 18 pruebas en un navegador real, en tamaño celular y computadora
+```
+
+La configuración generada también se lee con [Batfish](https://batfish.org), que usa la gramática de los
+equipos Cisco y marca cada línea que no reconoce. Necesita Docker:
+
+```bash
+docker run -d --name batfish -p 127.0.0.1:9996:9996 batfish/batfish
+BATFISH_HOST=localhost uv run --group batfish pytest -m batfish -v
 ```
 
 - **Paridad:** `tests/paridad` inventa 500 ejercicios, los resuelve con el código de la página y con la API, y
   exige que den el mismo plan, el mismo motivo y las mismas cifras cuando el plan no se puede armar, y el mismo
   texto de configuración. Las opciones que una rechaza también tiene que rechazarlas la otra. Necesita Node.js.
+- **Batfish:** `tests/ios_batfish` arma la configuración del router y del switch de 50 ejercicios al azar,
+  OSPF y ACL de otros 20 y los ejemplos de la documentación, y exige que Batfish lea cada archivo sin líneas
+  desconocidas. Hay una sola excepción, anotada con su motivo: `encapsulation dot1Q N native`, que IOS y
+  Packet Tracer aceptan y Batfish todavía no. En CI corre en su propio trabajo, `ios`.
 - **Unitarias:** cálculos de subredes, VLSM, IPv6, solapamientos, nombres de interfaz y cada generador IOS,
   incluidas sus validaciones y advertencias.
 - **API:** códigos de respuesta, formato de errores, salida en texto, límite de tamaño del cuerpo y que
@@ -204,7 +216,7 @@ De la interfaz y el despliegue:
 
 ## Próximos pasos
 
-- Validar las configuraciones generadas en Packet Tracer o con un parser de IOS en las pruebas.
+- Validar las configuraciones generadas en Packet Tracer.
 - Un modo para practicar, con las respuestas ocultas.
 - Llevar a la página IPv6, OSPF y ACL, que hoy solo están en la API.
 - Más generadores: rutas estáticas, seguridad de puertos y SLAAC/DHCPv6.
