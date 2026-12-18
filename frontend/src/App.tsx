@@ -4,13 +4,16 @@ import { FormularioVlsm } from './components/FormularioVlsm'
 import { MapaDirecciones } from './components/MapaDirecciones'
 import { MensajeError } from './components/MensajeError'
 import { PasoAPaso } from './components/PasoAPaso'
+import { Practica } from './components/Practica'
 import { Pie } from './components/Pie'
 import { Resumen } from './components/Resumen'
 import { SelectorIdioma } from './components/SelectorIdioma'
+import { SelectorModo } from './components/SelectorModo'
 import { TablaSubredes } from './components/TablaSubredes'
 import { TarjetaConfiguracion } from './components/TarjetaConfiguracion'
 import { useIdioma } from './i18n/contexto'
 import type { Ejercicio } from './lib/enlace'
+import { crearAleatorio, ejercicioAlAzar } from './practica/azar'
 import { estaDesactualizada, hashCompleto, hashDeLaSesion, reducir, sesionInicial } from './lib/sesion'
 
 /** El mismo corte que usa la hoja de estilos para poner los resultados debajo del formulario. */
@@ -32,6 +35,9 @@ export default function App() {
   const listo = plan ? t.resultados.listo(plan.subredes.length, plan.porcentaje_uso) : ''
   // El aviso de otro ejercicio aparece ya escrito y no se anunciaría: lo dice esta línea, que siempre está.
   const estado = vieja ? t.resultados.viejo : [sesion.anterior ? t.resultados.otroEjercicio : '', listo].join(' ').trim()
+  const practicando = sesion.modo === 'practicar'
+  // Practicando, el plan se ve recién cuando la persona pide las respuestas.
+  const conPlanVisible = !practicando || sesion.revelado
 
   // Pegar otro link en la misma pestaña no recarga la página: solo avisa con este evento.
   useEffect(() => {
@@ -71,6 +77,13 @@ export default function App() {
     if (window.matchMedia(UNA_COLUMNA).matches) resultados.current?.scrollIntoView()
   }
 
+  const sortear = () => {
+    const [semilla] = crypto.getRandomValues(new Uint32Array(1))
+    enfocarResultados.current = true
+    despachar({ tipo: 'azar', ejercicio: ejercicioAlAzar(crearAleatorio(semilla), t.practica.nombres) })
+    setResaltada(null)
+  }
+
   return (
     <>
       <header className="cabecera">
@@ -107,19 +120,35 @@ export default function App() {
               </button>
             )}
           </div>
+          <SelectorModo modo={sesion.modo} onCambiar={(modo) => despachar({ tipo: 'cambiarModo', modo })} />
           {fallo && <MensajeError texto={t.fallo(fallo)} />}
           {plan && (
             <>
-              <Resumen plan={plan} />
-              <MapaDirecciones plan={plan} resaltada={resaltada} onResaltar={setResaltada} />
-              <TablaSubredes subredes={plan.subredes} resaltada={resaltada} onResaltar={setResaltada} />
-              <PasoAPaso subredes={plan.subredes} onResaltar={setResaltada} />
-              <TarjetaConfiguracion
-                key={sesion.numero}
-                subredes={plan.subredes}
-                opciones={sesion.opciones}
-                onCambiar={(opciones) => despachar({ tipo: 'configurar', opciones })}
-              />
+              {practicando && (
+                <Practica
+                  key={`${sesion.numero}-${JSON.stringify(sesion.calculado)}`}
+                  subredes={plan.subredes}
+                  respuestas={sesion.respuestas}
+                  revelado={sesion.revelado}
+                  onResponder={(indice, respuesta) => despachar({ tipo: 'responder', indice, respuesta })}
+                  onRevelar={() => despachar({ tipo: 'revelar' })}
+                  onAzar={sortear}
+                />
+              )}
+              {conPlanVisible && (
+                <>
+                  <Resumen plan={plan} />
+                  <MapaDirecciones plan={plan} resaltada={resaltada} onResaltar={setResaltada} />
+                  <TablaSubredes subredes={plan.subredes} resaltada={resaltada} onResaltar={setResaltada} />
+                  <PasoAPaso subredes={plan.subredes} onResaltar={setResaltada} />
+                  <TarjetaConfiguracion
+                    key={sesion.numero}
+                    subredes={plan.subredes}
+                    opciones={sesion.opciones}
+                    onCambiar={(opciones) => despachar({ tipo: 'configurar', opciones })}
+                  />
+                </>
+              )}
               {hashParaCompartir !== null && <Compartir hash={hashParaCompartir} />}
             </>
           )}
