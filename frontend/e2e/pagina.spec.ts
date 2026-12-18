@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const tabla = (pagina: Page) => pagina.getByRole('table', { name: 'Subredes asignadas' })
 const portapapeles = (pagina: Page) => pagina.evaluate(() => navigator.clipboard.readText())
@@ -80,16 +80,25 @@ test('la propia página bloquea cualquier intento de mandar datos afuera', async
   expect(resultado).toBe('bloqueado')
 })
 
+/** Aprieta Tab hasta llegar al destino, como alguien sin mouse. Falla si no llega en `maximo` pasos. */
+async function tabularHasta(pagina: Page, destino: Locator, maximo = 60) {
+  for (let paso = 0; paso < maximo; paso++) {
+    await pagina.keyboard.press('Tab')
+    if (await destino.evaluate((el) => el === document.activeElement)) return
+  }
+  throw new Error(`Con ${maximo} veces Tab no se llegó a ${destino}`)
+}
+
 test('se puede usar solo con el teclado', async ({ page }) => {
   await page.goto('/')
 
-  await page.getByLabel('Red', { exact: true }).focus()
+  await tabularHasta(page, page.getByLabel('Red', { exact: true }))
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type('10.0.0.0/24')
   await page.keyboard.press('Enter')
   await expect(tabla(page)).toContainText('10.0.0.0/25')
 
-  await page.getByRole('button', { name: 'Agregar subred' }).focus()
+  await tabularHasta(page, page.getByRole('button', { name: 'Agregar subred' }))
   await page.keyboard.press('Enter')
   await page.keyboard.type('Bodega')
   await page.keyboard.press('Tab')
@@ -97,12 +106,11 @@ test('se puede usar solo con el teclado', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(tabla(page)).toContainText('Bodega')
 
-  const cuenta = page.locator('summary', { hasText: 'Bodega' })
-  await cuenta.focus()
+  await tabularHasta(page, page.locator('summary', { hasText: 'Bodega' }))
   await page.keyboard.press('Enter')
   await expect(page.getByText('5 hosts + red + broadcast = 7')).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Router' }).focus()
+  await tabularHasta(page, page.getByRole('tab', { name: 'Router' }))
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'Switch' })).toBeFocused()
   await expect(page.getByLabel('Configuración del switch')).toContainText('name Bodega')
