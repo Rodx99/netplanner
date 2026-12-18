@@ -7,8 +7,10 @@ import { PasoAPaso } from './components/PasoAPaso'
 import { Practica } from './components/Practica'
 import { Pie } from './components/Pie'
 import { Resumen } from './components/Resumen'
+import { SelectorHerramienta } from './components/SelectorHerramienta'
 import { SelectorIdioma } from './components/SelectorIdioma'
 import { SelectorModo } from './components/SelectorModo'
+import { SubredesIpv6 } from './components/SubredesIpv6'
 import { TablaSubredes } from './components/TablaSubredes'
 import { TarjetaConfiguracion } from './components/TarjetaConfiguracion'
 import { useIdioma } from './i18n/contexto'
@@ -90,75 +92,87 @@ export default function App() {
     <>
       <header className="cabecera">
         <h1>
-          NetPlanner <span>· {t.cabecera.subtitulo}</span>
+          NetPlanner <span>· {sesion.herramienta === 'ipv6' ? t.cabecera.subtituloIpv6 : t.cabecera.subtitulo}</span>
         </h1>
+        <SelectorHerramienta
+          herramienta={sesion.herramienta}
+          onCambiar={(herramienta) => despachar({ tipo: 'elegirHerramienta', herramienta })}
+        />
         <SelectorIdioma />
         <p>{t.cabecera.descripcion}</p>
       </header>
-      <main className="disposicion">
-        <FormularioVlsm
-          key={sesion.numero}
-          id={idFormulario}
-          inicial={sesion.borrador}
-          esEjemplo={sesion.calculado === sesion.ejemplo}
-          onCambiar={(ejercicio) => despachar({ tipo: 'escribir', ejercicio })}
-          onCalcular={calcular}
-        />
-        <div className="resultados" ref={resultados} tabIndex={-1}>
+      {sesion.herramienta === 'ipv6' ? (
+        <main className="disposicion-ipv6">
           {sesion.linkDanado && <MensajeError texto={t.resultados.linkDanado} />}
-          {sesion.anterior && (
-            <div className="aviso otro-ejercicio">
-              <p>{t.resultados.otroEjercicio}</p>
-              <button type="button" className="boton-borde" onClick={volver}>
-                {t.resultados.volverAlAnterior}
-              </button>
+          <SubredesIpv6 pedido={sesion.ipv6} onCambiar={(pedido) => despachar({ tipo: 'pedirIpv6', pedido })} />
+          {hashParaCompartir !== null && <Compartir hash={hashParaCompartir} />}
+        </main>
+      ) : (
+        <main className="disposicion">
+          <FormularioVlsm
+            key={sesion.numero}
+            id={idFormulario}
+            inicial={sesion.borrador}
+            esEjemplo={sesion.calculado === sesion.ejemplo}
+            onCambiar={(ejercicio) => despachar({ tipo: 'escribir', ejercicio })}
+            onCalcular={calcular}
+          />
+          <div className="resultados" ref={resultados} tabIndex={-1}>
+            {sesion.linkDanado && <MensajeError texto={t.resultados.linkDanado} />}
+            {sesion.anterior && (
+              <div className="aviso otro-ejercicio">
+                <p>{t.resultados.otroEjercicio}</p>
+                <button type="button" className="boton-borde" onClick={volver}>
+                  {t.resultados.volverAlAnterior}
+                </button>
+              </div>
+            )}
+            <div className={vieja ? 'aviso' : 'solo-lectores'}>
+              <p role="status">{estado}</p>
+              {vieja && (
+                <button type="submit" form={idFormulario} className="boton-borde">
+                  {t.resultados.actualizar}
+                </button>
+              )}
             </div>
-          )}
-          <div className={vieja ? 'aviso' : 'solo-lectores'}>
-            <p role="status">{estado}</p>
-            {vieja && (
-              <button type="submit" form={idFormulario} className="boton-borde">
-                {t.resultados.actualizar}
-              </button>
+            <SelectorModo modo={sesion.modo} onCambiar={(modo) => despachar({ tipo: 'cambiarModo', modo })} />
+            {fallo && <MensajeError texto={t.fallo(fallo)} />}
+            {plan && (
+              <>
+                {practicando && (
+                  <Practica
+                    key={`${sesion.numero}-${JSON.stringify(sesion.calculado)}`}
+                    red={plan.red}
+                    subredes={plan.subredes}
+                    respuestas={sesion.respuestas}
+                    revelado={sesion.revelado}
+                    comprobacion={sesion.comprobacion}
+                    onResponder={(indice, respuesta) => despachar({ tipo: 'responder', indice, respuesta })}
+                    onComprobar={() => despachar({ tipo: 'comprobar' })}
+                    onRevelar={() => despachar({ tipo: 'revelar' })}
+                    onAzar={sortear}
+                  />
+                )}
+                {conPlanVisible && (
+                  <>
+                    <Resumen plan={plan} />
+                    <MapaDirecciones plan={plan} resaltada={resaltada} onResaltar={setResaltada} />
+                    <TablaSubredes subredes={plan.subredes} resaltada={resaltada} onResaltar={setResaltada} />
+                    <PasoAPaso subredes={plan.subredes} onResaltar={setResaltada} />
+                    <TarjetaConfiguracion
+                      key={sesion.numero}
+                      subredes={plan.subredes}
+                      opciones={sesion.opciones}
+                      onCambiar={(opciones) => despachar({ tipo: 'configurar', opciones })}
+                    />
+                  </>
+                )}
+                {hashParaCompartir !== null && <Compartir hash={hashParaCompartir} />}
+              </>
             )}
           </div>
-          <SelectorModo modo={sesion.modo} onCambiar={(modo) => despachar({ tipo: 'cambiarModo', modo })} />
-          {fallo && <MensajeError texto={t.fallo(fallo)} />}
-          {plan && (
-            <>
-              {practicando && (
-                <Practica
-                  key={`${sesion.numero}-${JSON.stringify(sesion.calculado)}`}
-                  red={plan.red}
-                  subredes={plan.subredes}
-                  respuestas={sesion.respuestas}
-                  revelado={sesion.revelado}
-                  comprobacion={sesion.comprobacion}
-                  onResponder={(indice, respuesta) => despachar({ tipo: 'responder', indice, respuesta })}
-                  onComprobar={() => despachar({ tipo: 'comprobar' })}
-                  onRevelar={() => despachar({ tipo: 'revelar' })}
-                  onAzar={sortear}
-                />
-              )}
-              {conPlanVisible && (
-                <>
-                  <Resumen plan={plan} />
-                  <MapaDirecciones plan={plan} resaltada={resaltada} onResaltar={setResaltada} />
-                  <TablaSubredes subredes={plan.subredes} resaltada={resaltada} onResaltar={setResaltada} />
-                  <PasoAPaso subredes={plan.subredes} onResaltar={setResaltada} />
-                  <TarjetaConfiguracion
-                    key={sesion.numero}
-                    subredes={plan.subredes}
-                    opciones={sesion.opciones}
-                    onCambiar={(opciones) => despachar({ tipo: 'configurar', opciones })}
-                  />
-                </>
-              )}
-              {hashParaCompartir !== null && <Compartir hash={hashParaCompartir} />}
-            </>
-          )}
-        </div>
-      </main>
+        </main>
+      )}
       <Pie />
     </>
   )

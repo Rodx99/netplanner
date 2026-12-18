@@ -129,7 +129,8 @@ a {
   margin: 0 auto;
   padding: 32px 24px 8px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* Título, herramienta e idioma en una fila; la descripción, debajo. */
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 4px 16px;
 }

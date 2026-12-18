@@ -252,6 +252,31 @@ describe('el link', () => {
   })
 })
 
+describe('IPv6', () => {
+  it('se elige arriba, va en la dirección y se vuelve a IPv4 sin perder nada', async () => {
+    const usuario = abrir()
+
+    await usuario.click(screen.getByRole('button', { name: 'IPv6' }))
+    expect(screen.getByRole('heading', { name: 'Subredes IPv6' })).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Subredes asignadas' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'IPv6' })).toHaveAttribute('aria-pressed', 'true')
+    expect(window.location.hash).toBe('#herramienta=ipv6&p6=2001:db8:acad::/48&n6=64&c6=8')
+
+    await usuario.click(screen.getByRole('button', { name: 'IPv4 (VLSM)' }))
+    expect(within(tabla()).getByText('192.168.10.0/25')).toBeInTheDocument()
+    expect(window.location.hash).toBe('')
+  })
+
+  it('un link de IPv6 abre la sección IPv6 con lo que trae', () => {
+    abrir('#herramienta=ipv6&p6=2001:db8::/32&n6=48&c6=2')
+
+    const subredes = screen.getByRole('table', { name: 'Subredes IPv6' })
+    expect(within(subredes).getByText('2001:db8::/48')).toBeInTheDocument()
+    expect(within(subredes).getByText('2001:db8:1::/48')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Compartir' })).toBeInTheDocument()
+  })
+})
+
 describe('los idiomas', () => {
   it('usa el del navegador y se puede cambiar sin perder lo escrito', async () => {
     simularIdiomas('en-US')

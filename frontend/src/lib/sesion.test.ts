@@ -298,3 +298,50 @@ describe('reducir', () => {
     expect(reducir(escribiendo, traducir).borrador).toBe(propia.calculado)
   })
 })
+
+describe('la herramienta IPv6', () => {
+  const ipv6 = (s = sesionInicial('')) => reducir(s, { tipo: 'elegirHerramienta', herramienta: 'ipv6' })
+
+  it('elegirla la guarda en el link, sin repetir el ejemplo de IPv4 que nadie tocó', () => {
+    const sesion = ipv6()
+
+    expect(sesion.herramienta).toBe('ipv6')
+    expect(hashDeLaSesion(sesion)).toBe('#herramienta=ipv6&p6=2001:db8:acad::/48&n6=64&c6=8')
+  })
+
+  it('lo que se escribe en IPv6 va al link', () => {
+    const sesion = reducir(ipv6(), { tipo: 'pedirIpv6', pedido: { prefijo: '2001:db8::/32', nuevo: '48', cantidad: '' } })
+
+    expect(hashDeLaSesion(sesion)).toBe('#herramienta=ipv6&p6=2001:db8::/32&n6=48')
+  })
+
+  it('si la persona cambió el ejercicio de IPv4, viaja junto', () => {
+    const calculada = reducir(sesionInicial(''), { tipo: 'calcular', ejercicio: ejercicio('10.0.0.0/24', ['A', '5']) })
+
+    expect(hashDeLaSesion(ipv6(calculada))).toBe('#red=10.0.0.0/24&s=5:A&herramienta=ipv6&p6=2001:db8:acad::/48&n6=64&c6=8')
+  })
+
+  it('volver a IPv4 deja todo como estaba, también lo escrito en IPv6', () => {
+    const conPedido = reducir(ipv6(), { tipo: 'pedirIpv6', pedido: { prefijo: '2001:db8::/32', nuevo: '48', cantidad: '' } })
+    const vuelta = reducir(conPedido, { tipo: 'elegirHerramienta', herramienta: 'ipv4' })
+
+    expect(hashDeLaSesion(vuelta)).toBe('')
+    expect(reducir(vuelta, { tipo: 'elegirHerramienta', herramienta: 'ipv6' }).ipv6.prefijo).toBe('2001:db8::/32')
+  })
+
+  it('un link de IPv6 abre en IPv6 con el ejemplo de IPv4 detrás', () => {
+    const sesion = sesionInicial('#herramienta=ipv6&p6=2001:db8::/32&n6=48')
+
+    expect(sesion.herramienta).toBe('ipv6')
+    expect(sesion.ipv6).toEqual({ prefijo: '2001:db8::/32', nuevo: '48', cantidad: '' })
+    expect(sesion.calculado).toBe(es.ejemplo)
+    expect(sesion.linkDanado).toBe(false)
+  })
+
+  it('cambiar de idioma en IPv6 traduce el ejemplo de IPv4 que nadie tocó, sin salir de IPv6', () => {
+    const traducida = reducir(ipv6(), { tipo: 'traducir', ejemplo: en.ejemplo })
+
+    expect(traducida.herramienta).toBe('ipv6')
+    expect(traducida.calculado).toBe(en.ejemplo)
+  })
+})

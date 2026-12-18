@@ -3,7 +3,7 @@ import { intentar, type Resultado } from '../dominio/errores.ts'
 import { planificarVlsm, type PlanVlsm } from '../dominio/vlsm.ts'
 import { OPCIONES_INICIALES, type OpcionesConfig } from '../ios/configuracion.ts'
 import { RESPUESTA_VACIA, type Respuesta } from '../practica/corregir.ts'
-import { crearHash, leerHash, type Ejercicio, type Modo } from './enlace.ts'
+import { crearHash, leerHash, PEDIDO_IPV6_INICIAL, type Ejercicio, type Herramienta, type Modo, type PedidoIpv6 } from './enlace.ts'
 
 export interface Sesion {
   /** Cambia al abrir otro ejercicio, para que el formulario empiece de nuevo. */
@@ -16,6 +16,9 @@ export interface Sesion {
   resultado: Resultado<PlanVlsm>
   opciones: OpcionesConfig
   modo: Modo
+  herramienta: Herramienta
+  /** Lo escrito en la sección IPv6. Sigue ahí al pasar a IPv4 y volver. */
+  ipv6: PedidoIpv6
   /** Lo que escribió quien practica, en el orden del plan. Se borran con cada ejercicio nuevo. */
   respuestas: Respuesta[]
   /** Quien practica pidió ver las respuestas. */
@@ -48,11 +51,16 @@ export type Accion =
   | { tipo: 'comprobar' }
   /** Un ejercicio sorteado: se calcula y el formulario empieza de nuevo con él. */
   | { tipo: 'azar'; ejercicio: Ejercicio }
+  | { tipo: 'elegirHerramienta'; herramienta: Herramienta }
+  | { tipo: 'pedirIpv6'; pedido: PedidoIpv6 }
 
 export function sesionInicial(hash: string, ejemplo: Ejercicio, numero = 0): Sesion {
   const leido = leerHash(hash)
-  const { ejercicio, opciones, modo } =
-    typeof leido === 'string' ? { ejercicio: ejemplo, opciones: OPCIONES_INICIALES, modo: 'resolver' as const } : leido
+  const { opciones, modo } = typeof leido === 'string' ? { opciones: OPCIONES_INICIALES, modo: 'resolver' as const } : leido
+  // Un link de IPv6 sin ejercicio de IPv4 abre con el ejemplo detrás.
+  const ejercicio = (typeof leido === 'string' ? null : leido.ejercicio) ?? ejemplo
+  const herramienta = (typeof leido === 'string' ? undefined : leido.herramienta) ?? 'ipv4'
+  const ipv6 = (typeof leido === 'string' ? undefined : leido.ipv6) ?? PEDIDO_IPV6_INICIAL
   return {
     numero,
     ejemplo,
@@ -62,6 +70,8 @@ export function sesionInicial(hash: string, ejemplo: Ejercicio, numero = 0): Ses
     resultado: resolver(ejercicio),
     opciones,
     modo,
+    herramienta,
+    ipv6,
     respuestas: [],
     revelado: false,
     comprobacion: null,
@@ -87,12 +97,15 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
       if (accion.ejemplo === sesion.ejemplo) return sesion
       // El modo no cuenta: practicando con el ejemplo también se traduce, y las respuestas siguen valiendo
       // porque el ejemplo tiene las mismas subredes en los dos idiomas.
-      const sinTocar = hashDeLaSesion({ ...sesion, modo: 'resolver' }) === '' && !estaDesactualizada(sesion)
+      const sinTocar =
+        hashDeLaSesion({ ...sesion, modo: 'resolver', herramienta: 'ipv4' }) === '' && !estaDesactualizada(sesion)
       if (!sinTocar) return { ...sesion, ejemplo: accion.ejemplo }
       return {
         ...sesionInicial('', accion.ejemplo, sesion.numero + 1),
         linkDanado: sesion.linkDanado,
         modo: sesion.modo,
+        herramienta: sesion.herramienta,
+        ipv6: sesion.ipv6,
         respuestas: sesion.respuestas,
         revelado: sesion.revelado,
         comprobacion: sesion.comprobacion,
@@ -138,6 +151,10 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
       return { ...sesion, comprobacion: { respuestas: sesion.respuestas, vez: (sesion.comprobacion?.vez ?? 0) + 1 } }
     case 'configurar':
       return { ...sesion, opciones: accion.opciones }
+    case 'elegirHerramienta':
+      return { ...sesion, herramienta: accion.herramienta }
+    case 'pedirIpv6':
+      return { ...sesion, ipv6: accion.pedido }
     case 'volver':
       if (sesion.anterior === null) return sesion
       // El ejemplo va en el idioma de ahora, por si se cambió mientras se veía el aviso. Si el anterior también
@@ -162,12 +179,17 @@ export function hashDeLaSesion(sesion: Sesion): string | null {
   return hash === crearHash({ ejercicio: sesion.ejemplo, opciones: OPCIONES_INICIALES, modo: 'resolver' }) ? '' : hash
 }
 
-/** Lo que se comparte. Deja afuera las VLAN de subredes que ya no existen. */
-export function hashCompleto({ calculado, resultado, opciones, modo }: Sesion): string | null {
-  if (resultado.fallo) return null
+/**
+ * Lo que se comparte. Deja afuera las VLAN de subredes que ya no existen. En IPv6, el ejercicio de IPv4 va solo si
+ * la persona lo cambió y se puede resolver.
+ */
+export function hashCompleto({ calculado, ejemplo, resultado, opciones, modo, herramienta, ipv6 }: Sesion): string | null {
+  const enIpv6 = herramienta === 'ipv6'
+  if (resultado.fallo && !enIpv6) return null
   const nombres = new Set(calculado.subredes.map((s) => s.nombre))
   const vlans = new Map([...opciones.vlans].filter(([nombre]) => nombres.has(nombre)))
-  return crearHash({ ejercicio: calculado, opciones: { ...opciones, vlans }, modo })
+  const conIpv4 = !enIpv6 || (calculado !== ejemplo && !resultado.fallo)
+  return crearHash({ ejercicio: conIpv4 ? calculado : null, opciones: { ...opciones, vlans }, modo, herramienta, ipv6 })
 }
 
 function resolver(ejercicio: Ejercicio): Resultado<PlanVlsm> {
