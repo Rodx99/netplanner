@@ -230,6 +230,17 @@ describe('el link', () => {
     expect(within(tabla()).getByText('Lab')).toBeInTheDocument()
   })
 
+  it('cuando otro ejercicio llega por la dirección, el estado lo anuncia aunque el plan se parezca', () => {
+    abrir('#red=10.0.0.0/24&s=50:Aula')
+
+    act(() => {
+      window.history.replaceState(null, '', '#red=10.0.0.0/24&s=50:Otra')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+
+    expect(screen.getByRole('status')).toHaveTextContent('Se abrió otro ejercicio desde la dirección de la página.')
+  })
+
   it('la dirección de la página sigue al ejercicio, y con el ejemplo queda limpia', async () => {
     const usuario = abrir()
     expect(window.location.hash).toBe('')

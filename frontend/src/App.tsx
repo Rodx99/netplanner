@@ -29,6 +29,9 @@ export default function App() {
   const vieja = estaDesactualizada(sesion)
   const hash = hashDeLaSesion(sesion)
   const hashParaCompartir = hashCompleto(sesion)
+  const listo = plan ? t.resultados.listo(plan.subredes.length, plan.porcentaje_uso) : ''
+  // El aviso de otro ejercicio aparece ya escrito y no se anunciaría: lo dice esta línea, que siempre está.
+  const estado = vieja ? t.resultados.viejo : [sesion.anterior ? t.resultados.otroEjercicio : '', listo].join(' ').trim()
 
   // Pegar otro link en la misma pestaña no recarga la página: solo avisa con este evento.
   useEffect(() => {
@@ -97,9 +100,7 @@ export default function App() {
             </div>
           )}
           <div className={vieja ? 'aviso' : 'solo-lectores'}>
-            <p role="status">
-              {vieja ? t.resultados.viejo : plan && t.resultados.listo(plan.subredes.length, plan.porcentaje_uso)}
-            </p>
+            <p role="status">{estado}</p>
             {vieja && (
               <button type="submit" form={idFormulario} className="boton-borde">
                 {t.resultados.actualizar}

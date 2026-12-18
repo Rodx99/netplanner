@@ -50,7 +50,8 @@ export function reducir(sesion: Sesion, accion: Accion): Sesion {
     case 'abrir': {
       const nueva = sesionInicial(accion.hash, accion.ejemplo, sesion.numero + 1)
       const igual = !estaDesactualizada(sesion) && hashCompleto(nueva) === hashCompleto(sesion)
-      return { ...nueva, anterior: igual ? null : { ...sesion, anterior: null } }
+      // Se guarda el de la persona: si llegan varios seguidos, o el mismo escrito de otra forma, se sigue pudiendo volver.
+      return { ...nueva, anterior: sesion.anterior ?? (igual ? null : { ...sesion, anterior: null }) }
     }
     case 'traducir': {
       if (accion.ejemplo === sesion.ejemplo) return sesion

@@ -121,6 +121,24 @@ describe('reducir', () => {
     expect(vuelta.numero).not.toBe(abierta.numero)
   })
 
+  it('si llegan dos ejercicios seguidos por la dirección, volver lleva al de la persona', () => {
+    const propia = sesionInicial('#red=10.0.0.0/24&s=50:Aula')
+    const abrir = (hash: string) => ({ tipo: 'abrir', hash, ejemplo: es.ejemplo }) as const
+    const segunda = reducir(propia, abrir('#red=10.0.0.0/24&s=5:Otra'))
+    const tercera = reducir(segunda, abrir('#red=172.16.0.0/16&s=9:Lab'))
+
+    expect(reducir(tercera, { tipo: 'volver' }).calculado).toEqual(propia.calculado)
+  })
+
+  it('el mismo ejercicio escrito de otra forma no borra lo que había para volver', () => {
+    const propia = sesionInicial('#red=10.0.0.0/24&s=50:Aula')
+    const abrir = (hash: string) => ({ tipo: 'abrir', hash, ejemplo: es.ejemplo }) as const
+    const otra = reducir(propia, abrir('#red=10.0.0.0/24&s=5:Otra'))
+    const repetida = reducir(otra, abrir('#red=10.0.0.0%2F24&s=5:Otra'))
+
+    expect(repetida.anterior?.calculado).toEqual(propia.calculado)
+  })
+
   it('calcular quita el aviso', () => {
     const abierta = reducir(sesionInicial('#red=10.0.0.0/24&s=50:Aula'), {
       tipo: 'abrir',
