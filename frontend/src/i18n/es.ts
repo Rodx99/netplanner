@@ -3,6 +3,7 @@ import type { Explicacion } from '../dominio/explicacion.ts'
 import type { SubredAsignada } from '../dominio/vlsm.ts'
 import type { Consejo, Enlace } from '../ios/configuracion.ts'
 import { superindice } from './formato.ts'
+import { LIMITE_SUBREDES } from '../dominio/ipv6.ts'
 
 const numero = (n: number) => n.toLocaleString('es-BO')
 // La casilla y los consejos que la nombran usan el mismo texto.
@@ -23,6 +24,8 @@ export const es = {
   },
   cabecera: {
     subtitulo: 'Plan VLSM',
+    subtituloIpv6: 'Subredes IPv6',
+    descripcionIpv6: 'Escribe un prefijo IPv6 y mira en qué subredes se divide y cuántas hay.',
     descripcion: 'Escribe tu ejercicio y mira las subredes, la cuenta paso a paso y la configuración para Packet Tracer.',
     idioma: 'Idioma',
   },
@@ -181,6 +184,37 @@ export const es = {
     enlace: (e: Enlace) => `«${e.nombre}»: ${e.primera} en un router y ${e.segunda} en el otro, máscara ${e.mascara}`,
     soloEnlaces: 'Todas las subredes de este ejercicio son enlaces entre routers, así que no hay VLAN que configurar.',
   },
+  herramienta: {
+    etiqueta: 'Herramienta',
+    ipv4: 'IPv4 (VLSM)',
+    ipv6: 'IPv6',
+  },
+  ipv6: {
+    titulo: 'Subredes IPv6',
+    ayuda: 'Reparte un prefijo IPv6 en subredes del mismo tamaño, en orden.',
+    prefijo: 'Prefijo',
+    prefijoDeMuestra: 'Por ejemplo 2001:db8:acad::/48',
+    nuevo: 'Nuevo prefijo',
+    cantidad: 'Cuántas mostrar (opcional)',
+    cantidadDeMuestra: `Hasta ${numero(LIMITE_SUBREDES)}`,
+    red: 'Prefijo a dividir',
+    tipo: 'Tipo de dirección',
+    tipos: {
+      documentacion: 'Documentación (2001:db8::/32)',
+      'enlace-local': 'Enlace local (fe80::/10)',
+      ula: 'ULA, privada (fc00::/7)',
+      multicast: 'Multicast (ff00::/8)',
+      'unicast-global': 'Unicast global (2000::/3)',
+      otro: 'Otro',
+    },
+    total: 'Subredes en total',
+    totalValor: (total: bigint, bits: number) => `${total.toLocaleString('es-BO')} (2${superindice(bits)})`,
+    truncado: (mostradas: number, total: bigint) =>
+      `Se muestran las primeras ${numero(mostradas)} de ${total.toLocaleString('es-BO')}.`,
+    tabla: 'Subredes IPv6',
+    numero: 'N.º',
+    subred: 'Subred',
+  },
   practica: {
     modo: 'Modo',
     resolver: 'Resolver',
@@ -309,6 +343,18 @@ export const es = {
         return `Regla ${f.regla}: solo tcp y udp filtran por puerto.`
       case 'acl-puertos-invertidos':
         return `Regla ${f.regla}: el rango de puertos ${f.desde}-${f.hasta} está al revés.`
+      case 'ipv6-sin-prefijo':
+        return f.texto
+          ? `A «${f.texto}» le falta el prefijo. Escríbelo como 2001:db8:acad::/48.`
+          : 'Escribe el prefijo IPv6, por ejemplo 2001:db8:acad::/48.'
+      case 'ipv6-invalida':
+        return `«${f.texto}» no es un prefijo IPv6. Escríbelo como 2001:db8:acad::/48: hasta ocho grupos de cuatro cifras hexadecimales y un prefijo de 0 a 128.`
+      case 'ipv6-nuevo-prefijo':
+        return f.desde > 128
+          ? 'Un /128 es una sola dirección: no se puede dividir más.'
+          : `El nuevo prefijo va de /${f.desde} a /128.`
+      case 'ipv6-cantidad':
+        return `La cantidad va de 1 a ${numero(LIMITE_SUBREDES)}. Déjala vacía para ver las primeras.`
     }
   },
 

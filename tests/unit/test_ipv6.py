@@ -52,3 +52,17 @@ def test_normaliza_bits_de_host() -> None:
 def test_rechaza_entradas_invalidas(prefijo: str, nuevo: int) -> None:
     with pytest.raises(ErrorDeDominio):
         subdividir_ipv6(prefijo, nuevo, cantidad=1)
+
+
+@pytest.mark.parametrize("prefijo", ["fe80::%eth0/64", "fe80::%1/64"])
+def test_rechaza_prefijos_con_zona(prefijo: str) -> None:
+    with pytest.raises(ErrorDeDominio):
+        subdividir_ipv6(prefijo, 65)
+
+
+def test_las_ipv4_mapeadas_se_escriben_como_en_la_pagina() -> None:
+    """La página copia el ipaddress de Python 3.13 en adelante: por eso el proyecto pide 3.14."""
+    plan = subdividir_ipv6("::ffff:0:0/96", 120, cantidad=2)
+
+    assert plan.prefijo == "::ffff:0.0.0.0/96"
+    assert plan.subredes == ["::ffff:0.0.0.0/120", "::ffff:0.0.1.0/120"]

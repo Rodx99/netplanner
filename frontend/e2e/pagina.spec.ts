@@ -220,3 +220,27 @@ test('se copia OSPF y se arma una ACL en el celular sin que nada se salga', asyn
   )
   expect(await sobraDelDocumento(page)).toBeLessThanOrEqual(0)
 })
+
+test('IPv6 en el celular: viaja en el link y nada se sale de los costados', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'IPv6' }).click()
+
+  await page.getByLabel('Prefijo', { exact: true }).fill('2001:db8:acad::/48')
+  await page.getByLabel('Nuevo prefijo').fill('64')
+  await page.getByLabel('Cuántas mostrar (opcional)').fill('')
+  const subredes = page.getByRole('table', { name: 'Subredes IPv6' })
+  await expect(subredes.getByRole('row')).toHaveCount(1025)
+  await expect(page.getByText('Se muestran las primeras 1.024 de 65.536.')).toBeVisible()
+  expect(await sobraDelDocumento(page)).toBeLessThanOrEqual(0)
+
+  await page.getByLabel('Prefijo', { exact: true }).fill('::/0')
+  await page.getByLabel('Nuevo prefijo').fill('128')
+  await expect(page.getByText('340.282.366.920.938.463.463.374.607.431.768.211.456 (2¹²⁸)')).toBeVisible()
+  expect(await sobraDelDocumento(page)).toBeLessThanOrEqual(0)
+
+  await page.getByLabel('Cuántas mostrar (opcional)').fill('3')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'IPv6' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('table', { name: 'Subredes IPv6' }).getByRole('row')).toHaveCount(4)
+})

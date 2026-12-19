@@ -2,6 +2,7 @@ import type { Fallo } from '../dominio/errores.ts'
 import type { Consejo } from '../ios/configuracion.ts'
 import type { Textos } from './es.ts'
 import { superindice } from './formato.ts'
+import { LIMITE_SUBREDES } from '../dominio/ipv6.ts'
 
 const numero = (n: number) => n.toLocaleString('en-US')
 
@@ -23,6 +24,8 @@ export const en: Textos = {
   },
   cabecera: {
     subtitulo: 'VLSM plan',
+    subtituloIpv6: 'IPv6 subnets',
+    descripcionIpv6: 'Type an IPv6 prefix and see which subnets it splits into and how many there are.',
     descripcion: 'Type your exercise to see the subnets, the step-by-step math and the configuration for Packet Tracer.',
     idioma: 'Language',
   },
@@ -178,6 +181,36 @@ export const en: Textos = {
     enlace: (e) => `“${e.nombre}”: ${e.primera} on one router and ${e.segunda} on the other, mask ${e.mascara}`,
     soloEnlaces: 'Every subnet in this exercise is a link between routers, so there are no VLANs to configure.',
   },
+  herramienta: {
+    etiqueta: 'Tool',
+    ipv4: 'IPv4 (VLSM)',
+    ipv6: 'IPv6',
+  },
+  ipv6: {
+    titulo: 'IPv6 subnets',
+    ayuda: 'Splits an IPv6 prefix into subnets of the same size, in order.',
+    prefijo: 'Prefix',
+    prefijoDeMuestra: 'For example 2001:db8:acad::/48',
+    nuevo: 'New prefix length',
+    cantidad: 'How many to show (optional)',
+    cantidadDeMuestra: `Up to ${numero(LIMITE_SUBREDES)}`,
+    red: 'Prefix to split',
+    tipo: 'Address type',
+    tipos: {
+      documentacion: 'Documentation (2001:db8::/32)',
+      'enlace-local': 'Link-local (fe80::/10)',
+      ula: 'ULA, private (fc00::/7)',
+      multicast: 'Multicast (ff00::/8)',
+      'unicast-global': 'Global unicast (2000::/3)',
+      otro: 'Other',
+    },
+    total: 'Subnets in total',
+    totalValor: (total, bits) => `${total.toLocaleString('en-US')} (2${superindice(bits)})`,
+    truncado: (mostradas, total) => `Showing the first ${numero(mostradas)} of ${total.toLocaleString('en-US')}.`,
+    tabla: 'IPv6 subnets',
+    numero: '#',
+    subred: 'Subnet',
+  },
   practica: {
     modo: 'Mode',
     resolver: 'Solve',
@@ -306,6 +339,18 @@ export const en: Textos = {
         return `Rule ${f.regla}: only tcp and udp filter by port.`
       case 'acl-puertos-invertidos':
         return `Rule ${f.regla}: the port range ${f.desde}-${f.hasta} is backwards.`
+      case 'ipv6-sin-prefijo':
+        return f.texto
+          ? `“${f.texto}” is missing the prefix length. Write it like 2001:db8:acad::/48.`
+          : 'Write the IPv6 prefix, like 2001:db8:acad::/48.'
+      case 'ipv6-invalida':
+        return `“${f.texto}” is not an IPv6 prefix. Write it like 2001:db8:acad::/48: up to eight groups of four hex digits and a prefix length from 0 to 128.`
+      case 'ipv6-nuevo-prefijo':
+        return f.desde > 128
+          ? 'A /128 is a single address: it cannot be split further.'
+          : `The new prefix length goes from /${f.desde} to /128.`
+      case 'ipv6-cantidad':
+        return `The count goes from 1 to ${numero(LIMITE_SUBREDES)}. Leave it empty to see the first ones.`
     }
   },
 

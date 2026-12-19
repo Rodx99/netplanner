@@ -24,7 +24,7 @@ class _Regla:
     destino: IPv4Network
     puertos: tuple[int, int] | None
 
-    def cubre(self, otra: "_Regla") -> bool:
+    def cubre(self, otra: _Regla) -> bool:
         if self.protocolo not in ("ip", otra.protocolo):
             return False
         if not (otra.origen.subnet_of(self.origen) and otra.destino.subnet_of(self.destino)):

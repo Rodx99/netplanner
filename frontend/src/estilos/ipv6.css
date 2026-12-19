@@ -1,0 +1,75 @@
+/* ---------- Herramienta e IPv6 ---------- */
+
+/* En pantallas angostas no entra junto al título y el idioma: baja a su propia fila, después de la descripción. */
+@media (max-width: 640px) {
+  .cabecera .selector-herramienta {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .disposicion-ipv6 {
+    padding-inline: 16px;
+  }
+}
+
+/* Una sola columna: sin formulario al costado, la sección ocupa el ancho de la página. */
+.disposicion-ipv6 {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 16px 24px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.seccion-ipv6 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* El prefijo pide más lugar que los dos números; en el celular cada campo va en su fila. */
+.campos-ipv6 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  max-width: 52rem;
+}
+
+.campos-ipv6 > .campo {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.campos-ipv6 > .campo:first-child {
+  flex: 2 1 18rem;
+}
+
+.resumen-ipv6 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.resumen-ipv6 dd {
+  font-size: 1rem;
+}
+
+/* El total llega a 39 cifras (2¹²⁸), en el resumen y en el aviso: que se parta antes que salirse de la pantalla. */
+.resumen-ipv6 dd,
+.seccion-ipv6 .ayuda {
+  overflow-wrap: anywhere;
+}
+
+/* Angosta: solo el número y la subred. */
+.seccion-ipv6 table {
+  width: auto;
+  min-width: min(100%, 20rem);
+}
+
+/* Por un instante, mientras la tabla se pone al día con lo que se acaba de escribir. */
+.seccion-ipv6 [data-desactualizada='true'] {
+  opacity: 0.6;
+}

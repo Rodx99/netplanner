@@ -30,6 +30,9 @@ class PlanIpv6:
 def parsear_red_ipv6(texto: str) -> IPv6Network:
     if "/" not in texto:
         raise EntradaInvalida(f"'{texto}' necesita prefijo, por ejemplo 2001:db8:acad::/48.")
+    # Una zona (fe80::1%eth0) nombra una interfaz de un equipo: no tiene sentido al repartir un prefijo.
+    if "%" in texto:
+        raise EntradaInvalida(f"'{texto}' no es un prefijo IPv6 válido: no lleva zona (%).")
     try:
         return IPv6Network(texto.strip(), strict=False)
     except (AddressValueError, NetmaskValueError, ValueError) as e:

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OPCIONES_INICIALES } from '../ios/configuracion.ts'
-import { crearHash, leerHash, quitarInvisibles, type Compartido } from './enlace.ts'
+import { crearHash, leerHash, PEDIDO_IPV6_INICIAL, quitarInvisibles, type Compartido } from './enlace.ts'
 
 const ejercicio = (red: string, ...subredes: [string, string][]): Compartido['ejercicio'] => ({
   red,
@@ -119,5 +119,67 @@ describe('quitarInvisibles', () => {
   it('saca los caracteres que no se ven o que dan vuelta el texto, y deja el resto', () => {
     expect(quitarInvisibles('Aula\u202E 1\u0000\u2028\u200F')).toBe('Aula 1')
     expect(quitarInvisibles('Administración 👩‍💻')).toBe('Administración 👩‍💻')
+  })
+})
+
+describe('la herramienta IPv6 en el link', () => {
+  const ipv6 = { prefijo: '2001:db8:acad::/48', nuevo: '64', cantidad: '8' }
+  const soloIpv6: Compartido = { ejercicio: null, opciones: OPCIONES_INICIALES, modo: 'resolver', herramienta: 'ipv6', ipv6 }
+
+  it('herramienta=ipv6 viaja en el link y un link viejo abre en IPv4', () => {
+    const hash = crearHash(soloIpv6)
+
+    expect(hash).toBe('#herramienta=ipv6&p6=2001:db8:acad::/48&n6=64&c6=8')
+    expect(leerHash(hash)).toEqual(soloIpv6)
+    const viejo = leerHash('#red=10.0.0.0/24&s=5:A')
+    expect(typeof viejo === 'object' && (viejo.herramienta ?? 'ipv4')).toBe('ipv4')
+  })
+
+  it('lleva también el ejercicio de IPv4 cuando lo hay', () => {
+    const conIpv4 = { ...soloIpv6, ejercicio: ejercicio('10.0.0.0/24', ['A', '5']) }
+    const hash = crearHash(conIpv4)
+
+    expect(hash).toBe('#red=10.0.0.0/24&s=5:A&herramienta=ipv6&p6=2001:db8:acad::/48&n6=64&c6=8')
+    expect(leerHash(hash)).toEqual(conIpv4)
+  })
+
+  it('sin cantidad no la pone, y lo que no viene se completa con lo de siempre', () => {
+    expect(crearHash({ ...soloIpv6, ipv6: { ...ipv6, cantidad: '' } })).toBe('#herramienta=ipv6&p6=2001:db8:acad::/48&n6=64')
+    // Sin c6 la cantidad queda vacía: es justo lo que significa no ponerla.
+    expect(leerHash('#herramienta=ipv6')).toEqual({ ...soloIpv6, ipv6: { ...PEDIDO_IPV6_INICIAL, cantidad: '' } })
+  })
+
+  it('en IPv4 lo de IPv6 no viaja y, si viene, no se lee', () => {
+    expect(crearHash({ ...soloIpv6, ejercicio: ejercicio('10.0.0.0/24', ['A', '5']), herramienta: 'ipv4' })).toBe(
+      '#red=10.0.0.0/24&s=5:A',
+    )
+    expect(leerHash('#red=10.0.0.0/24&s=5:A&p6=2001:db8::/32')).toEqual({
+      ejercicio: ejercicio('10.0.0.0/24', ['A', '5']),
+      opciones: OPCIONES_INICIALES,
+      modo: 'resolver',
+    })
+  })
+
+  it('un valor que no existe se marca como dañado, igual que en modo y enc; sin herramienta, nada cambia', () => {
+    expect(leerHash('#red=10.0.0.0/24&s=5:A&herramienta=ipv9')).toBe('danado')
+    expect(leerHash('#red=10.0.0.0/24&s=5:A&modo=x')).toBe('danado')
+    expect(leerHash('#red=10.0.0.0/24&s=5:A&enc=9')).toBe('danado')
+    expect(leerHash('#red=10.0.0.0/24&s=5:A&herramienta=ipv4')).toEqual(leerHash('#red=10.0.0.0/24&s=5:A'))
+  })
+
+  it.each([
+    '#herramienta=ipv7',
+    '#herramienta=ipv6&n6=abc',
+    '#herramienta=ipv6&n6=1280',
+    '#herramienta=ipv6&c6=12345',
+    `#herramienta=ipv6&p6=${'a'.repeat(51)}`,
+    '#herramienta=ipv6&p6=2001:db8::/48%E2%80%AE',
+    '#herramienta=ipv6&red=10.0.0.0/24',
+    '#herramienta=ipv6&enc=9',
+    '#herramienta=ipv6&modo=x',
+    '#herramienta=ipv6&v=sin-dos-puntos',
+    `#herramienta=ipv6&router=${'g'.repeat(51)}`,
+  ])('un link de IPv6 armado a mano y mal se marca como dañado: %s', (hash) => {
+    expect(leerHash(hash)).toBe('danado')
   })
 })
