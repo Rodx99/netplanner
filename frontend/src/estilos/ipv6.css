@@ -68,3 +68,8 @@
   width: auto;
   min-width: min(100%, 20rem);
 }
+
+/* Por un instante, mientras la tabla se pone al día con lo que se acaba de escribir. */
+.seccion-ipv6 [data-desactualizada='true'] {
+  opacity: 0.6;
+}

@@ -1,6 +1,6 @@
-import { useId } from 'react'
+import { memo, useDeferredValue, useId, useMemo } from 'react'
 import { intentar, type Fallo } from '../dominio/errores'
-import { subdividirIpv6 } from '../dominio/ipv6'
+import { subdividirIpv6, type PlanIpv6 } from '../dominio/ipv6'
 import { useIdioma } from '../i18n/contexto'
 import { LARGO_RED, quitarInvisibles, type PedidoIpv6 } from '../lib/enlace'
 
@@ -17,9 +17,11 @@ export function SubredesIpv6({ pedido, onCambiar }: Props) {
   const { t } = useIdioma()
   const textos = t.ipv6
   const ids = { titulo: useId(), prefijo: useId(), nuevo: useId(), cantidad: useId(), error: useId() }
-  const nuevo = pedido.nuevo === '' ? Number.NaN : Number(pedido.nuevo)
-  const cantidad = pedido.cantidad === '' ? null : Number(pedido.cantidad)
-  const { valor: plan, fallo } = intentar(() => subdividirIpv6(pedido.prefijo, nuevo, cantidad))
+  // Con 1024 filas, rehacer la tabla con cada tecla traba el campo en un celular lento: el campo se ve al instante
+  // y la cuenta y la tabla se ponen al día enseguida, sin frenar lo que se escribe.
+  const diferido = useDeferredValue(pedido)
+  const desactualizada = diferido !== pedido
+  const { valor: plan, fallo } = useMemo(() => calcular(diferido), [diferido])
   const senalar = (esSuyo: boolean) =>
     esSuyo ? { 'aria-invalid': true, 'aria-describedby': ids.error } : { 'aria-invalid': false }
   const soloCifras = (texto: string, largo: number) => texto.replace(/\D/g, '').slice(0, largo)
@@ -97,31 +99,53 @@ export function SubredesIpv6({ pedido, onCambiar }: Props) {
             </div>
           </dl>
           {plan.truncado && <p className="ayuda">{textos.truncado(plan.subredes.length, plan.totalSubredes)}</p>}
-          <div className="tabla-desplazable" role="group" aria-labelledby={ids.titulo} tabIndex={0}>
-            <table aria-label={textos.tabla}>
-              <thead>
-                <tr>
-                  <th scope="col" className="num">
-                    {textos.numero}
-                  </th>
-                  <th scope="col">{textos.subred}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plan.subredes.map((subred, i) => (
-                  <tr key={subred}>
-                    <td className="num">{t.numero(i + 1)}</td>
-                    <td className="ip">{subred}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* El aviso de que se está poniendo al día va afuera: así la tabla no se dibuja de nuevo por él. */}
+          <div aria-busy={desactualizada} data-desactualizada={desactualizada}>
+            <TablaIpv6 plan={plan} idTitulo={ids.titulo} />
           </div>
         </>
       )}
     </section>
   )
 }
+
+function calcular(pedido: PedidoIpv6) {
+  const nuevo = pedido.nuevo === '' ? Number.NaN : Number(pedido.nuevo)
+  const cantidad = pedido.cantidad === '' ? null : Number(pedido.cantidad)
+  return intentar(() => subdividirIpv6(pedido.prefijo, nuevo, cantidad))
+}
+
+interface PropsTabla {
+  plan: PlanIpv6
+  idTitulo: string
+}
+
+/** Aparte y con memo: una tecla no la vuelve a dibujar hasta que la cuenta nueva está lista. */
+const TablaIpv6 = memo(function TablaIpv6({ plan, idTitulo }: PropsTabla) {
+  const { t } = useIdioma()
+  return (
+    <div className="tabla-desplazable" role="group" aria-labelledby={idTitulo} tabIndex={0}>
+      <table aria-label={t.ipv6.tabla}>
+        <thead>
+          <tr>
+            <th scope="col" className="num">
+              {t.ipv6.numero}
+            </th>
+            <th scope="col">{t.ipv6.subred}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {plan.subredes.map((subred, i) => (
+            <tr key={subred}>
+              <td className="num">{t.numero(i + 1)}</td>
+              <td className="ip">{subred}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+})
 
 function esDelPrefijo(fallo: Fallo | null): boolean {
   return fallo?.codigo === 'ipv6-sin-prefijo' || fallo?.codigo === 'ipv6-invalida'
