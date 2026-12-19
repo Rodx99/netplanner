@@ -267,6 +267,21 @@ describe('IPv6', () => {
     expect(window.location.hash).toBe('')
   })
 
+  it('si llega un link de IPv6 mientras se trabaja en IPv4, la vista IPv6 deja volver al anterior', async () => {
+    const usuario = abrir('#red=10.0.0.0/24&s=50:Aula')
+
+    act(() => {
+      window.history.replaceState(null, '', '#herramienta=ipv6&p6=2001:db8::/32&n6=48')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(screen.getByRole('heading', { name: 'Subredes IPv6' })).toBeInTheDocument()
+    expect(screen.getAllByText('Se abrió otro ejercicio desde la dirección de la página.')).not.toHaveLength(0)
+
+    await usuario.click(screen.getByRole('button', { name: 'Volver al anterior' }))
+    expect(within(tabla()).getByText('Aula')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Volver al anterior' })).not.toBeInTheDocument()
+  })
+
   it('un link de IPv6 abre la sección IPv6 con lo que trae', () => {
     abrir('#herramienta=ipv6&p6=2001:db8::/32&n6=48&c6=2')
 

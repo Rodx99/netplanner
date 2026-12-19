@@ -88,6 +88,16 @@ export default function App() {
     if (window.matchMedia(UNA_COLUMNA).matches) resultados.current?.scrollIntoView()
   }
 
+  // Un ejercicio que llegó por la dirección se puede deshacer desde las dos herramientas.
+  const otroEjercicio = sesion.anterior && (
+    <div className="aviso otro-ejercicio">
+      <p>{t.resultados.otroEjercicio}</p>
+      <button type="button" className="boton-borde" onClick={volver}>
+        {t.resultados.volverAlAnterior}
+      </button>
+    </div>
+  )
+
   return (
     <>
       <header className="cabecera">
@@ -104,6 +114,11 @@ export default function App() {
       {sesion.herramienta === 'ipv6' ? (
         <main className="disposicion-ipv6">
           {sesion.linkDanado && <MensajeError texto={t.resultados.linkDanado} />}
+          {otroEjercicio}
+          {/* El aviso aparece ya escrito y no se anunciaría: lo dice esta línea, que siempre está. */}
+          <p role="status" className="solo-lectores">
+            {sesion.anterior ? t.resultados.otroEjercicio : ''}
+          </p>
           <SubredesIpv6 pedido={sesion.ipv6} onCambiar={(pedido) => despachar({ tipo: 'pedirIpv6', pedido })} />
           {hashParaCompartir !== null && <Compartir hash={hashParaCompartir} />}
         </main>
@@ -119,14 +134,7 @@ export default function App() {
           />
           <div className="resultados" ref={resultados} tabIndex={-1}>
             {sesion.linkDanado && <MensajeError texto={t.resultados.linkDanado} />}
-            {sesion.anterior && (
-              <div className="aviso otro-ejercicio">
-                <p>{t.resultados.otroEjercicio}</p>
-                <button type="button" className="boton-borde" onClick={volver}>
-                  {t.resultados.volverAlAnterior}
-                </button>
-              </div>
-            )}
+            {otroEjercicio}
             <div className={vieja ? 'aviso' : 'solo-lectores'}>
               <p role="status">{estado}</p>
               {vieja && (
