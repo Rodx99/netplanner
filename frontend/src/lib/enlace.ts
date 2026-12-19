@@ -112,19 +112,22 @@ export function leerHash(hash: string): Compartido | 'vacio' | 'danado' {
   if (enIpv6 && ipv6 === null) return 'danado'
   if (herramienta !== null && herramienta !== 'ipv6' && herramienta !== 'ipv4') return 'danado'
 
-  const bien =
+  // Un link solo de IPv6 no trae red ni subredes, pero lo demás que traiga se revisa igual.
+  const ejercicioBien =
     sinIpv4 ||
     (red !== '' &&
-    red.length <= LARGO_RED &&
-    subredes !== null &&
-    subredes.length > 0 &&
-    subredes.length <= SUBREDES_MAXIMAS &&
-    subredes.every(([, nombre]) => nombre !== '') &&
+      red.length <= LARGO_RED &&
+      subredes !== null &&
+      subredes.length > 0 &&
+      subredes.length <= SUBREDES_MAXIMAS &&
+      subredes.every(([, nombre]) => nombre !== ''))
+  const bien =
+    ejercicioBien &&
     vlans !== null &&
     vlans.length <= SUBREDES_MAXIMAS &&
     [router, troncal, dns].every((o) => o.length <= LARGO_OPCION) &&
     (enc === null || enc === '1') &&
-    (modo === null || modo === 'practica'))
+    (modo === null || modo === 'practica')
   if (!bien) return 'danado'
 
   return {

@@ -160,6 +160,13 @@ describe('la herramienta IPv6 en el link', () => {
     })
   })
 
+  it('un valor que no existe se marca como dañado, igual que en modo y enc; sin herramienta, nada cambia', () => {
+    expect(leerHash('#red=10.0.0.0/24&s=5:A&herramienta=ipv9')).toBe('danado')
+    expect(leerHash('#red=10.0.0.0/24&s=5:A&modo=x')).toBe('danado')
+    expect(leerHash('#red=10.0.0.0/24&s=5:A&enc=9')).toBe('danado')
+    expect(leerHash('#red=10.0.0.0/24&s=5:A&herramienta=ipv4')).toEqual(leerHash('#red=10.0.0.0/24&s=5:A'))
+  })
+
   it.each([
     '#herramienta=ipv7',
     '#herramienta=ipv6&n6=abc',
@@ -168,6 +175,10 @@ describe('la herramienta IPv6 en el link', () => {
     `#herramienta=ipv6&p6=${'a'.repeat(51)}`,
     '#herramienta=ipv6&p6=2001:db8::/48%E2%80%AE',
     '#herramienta=ipv6&red=10.0.0.0/24',
+    '#herramienta=ipv6&enc=9',
+    '#herramienta=ipv6&modo=x',
+    '#herramienta=ipv6&v=sin-dos-puntos',
+    `#herramienta=ipv6&router=${'g'.repeat(51)}`,
   ])('un link de IPv6 armado a mano y mal se marca como dañado: %s', (hash) => {
     expect(leerHash(hash)).toBe('danado')
   })
