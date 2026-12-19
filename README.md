@@ -144,12 +144,12 @@ hace falta si otra web llama a la API. Para cambiarla, copia `.env.example` a `.
 ## Pruebas
 
 ```bash
-uv run pytest --cov      # 142 pruebas (las 2 de Batfish se saltan), cobertura mínima exigida: 90 %
+uv run pytest --cov      # 143 pruebas (las 2 de Batfish se saltan), cobertura mínima exigida: 90 %
 uv run ruff check src tests
 uv run mypy src tests
 
 cd frontend
-npm run test:coverage    # 536 pruebas, cobertura mínima exigida: 80 %
+npm run test:coverage    # 543 pruebas, cobertura mínima exigida: 80 %
 npm run typecheck
 npm run lint
 npx playwright install chromium
