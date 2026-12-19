@@ -321,6 +321,12 @@ describe('la herramienta IPv6', () => {
     expect(hashDeLaSesion(ipv6(calculada))).toBe('#red=10.0.0.0/24&s=5:A&herramienta=ipv6&p6=2001:db8:acad::/48&n6=64&c6=8')
   })
 
+  it('calcular de nuevo el ejemplo sin cambiarlo no lo agrega al link de IPv6', () => {
+    const recalculada = reducir(sesionInicial(''), { tipo: 'calcular', ejercicio: structuredClone(es.ejemplo) })
+
+    expect(hashDeLaSesion(ipv6(recalculada))).toBe('#herramienta=ipv6&p6=2001:db8:acad::/48&n6=64&c6=8')
+  })
+
   it('volver a IPv4 deja todo como estaba, también lo escrito en IPv6', () => {
     const conPedido = reducir(ipv6(), { tipo: 'pedirIpv6', pedido: { prefijo: '2001:db8::/32', nuevo: '48', cantidad: '' } })
     const vuelta = reducir(conPedido, { tipo: 'elegirHerramienta', herramienta: 'ipv4' })

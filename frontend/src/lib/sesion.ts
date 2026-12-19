@@ -188,7 +188,8 @@ export function hashCompleto({ calculado, ejemplo, resultado, opciones, modo, he
   if (resultado.fallo && !enIpv6) return null
   const nombres = new Set(calculado.subredes.map((s) => s.nombre))
   const vlans = new Map([...opciones.vlans].filter(([nombre]) => nombres.has(nombre)))
-  const conIpv4 = !enIpv6 || (calculado !== ejemplo && !resultado.fallo)
+  // Por contenido: calcular de nuevo el ejemplo sin cambiarlo lo deja como otro objeto con lo mismo.
+  const conIpv4 = !enIpv6 || (JSON.stringify(calculado) !== JSON.stringify(ejemplo) && !resultado.fallo)
   return crearHash({ ejercicio: conIpv4 ? calculado : null, opciones: { ...opciones, vlans }, modo, herramienta, ipv6 })
 }
 
