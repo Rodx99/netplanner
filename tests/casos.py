@@ -310,7 +310,7 @@ def generar_configs(redes: list[SubredAsignada], opciones: dict[str, Any]) -> Co
                 }
             )
         )
-    except (ErrorDeDominio, ValidationError):
+    except ErrorDeDominio, ValidationError:
         return None
     return {"router": [router, dhcp], "switch": [switch]}
 
@@ -331,7 +331,7 @@ def generar_ospf_del_caso(caso: Caso) -> ConfigGenerada | None:
                 }
             )
         )
-    except (ErrorDeDominio, ValidationError):
+    except ErrorDeDominio, ValidationError:
         return None
 
 
@@ -343,7 +343,7 @@ def subdividir_ipv6_del_caso(caso: Caso) -> PlanIpv6 | None:
             {"prefijo": c["prefijo"], "nuevo_prefijo": c["nuevoPrefijo"], "cantidad": c["cantidad"]}
         )
         return subdividir_ipv6(pedido.prefijo, pedido.nuevo_prefijo, pedido.cantidad)
-    except (ErrorDeDominio, ValidationError):
+    except ErrorDeDominio, ValidationError:
         return None
 
 
@@ -368,7 +368,7 @@ def generar_acl_del_caso(caso: Caso) -> ConfigGenerada | None:
                 {"tipo": a["tipo"], "nombre": a["nombre"], "reglas": reglas, "aplicar": a["aplicar"]}
             )
         )
-    except (ErrorDeDominio, ValidationError):
+    except ErrorDeDominio, ValidationError:
         return None
 
 
